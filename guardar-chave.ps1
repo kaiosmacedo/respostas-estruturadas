@@ -131,4 +131,4 @@ catch {
     exit 1
 }
 'ABERTA: uma janela do PowerShell chamada "Guardar a chave do Gemini" espera a pessoa colar a chave (se nao aparecer na frente, esta na barra de tarefas).'
-"Quando a pessoa disser que colou, rode: $exe -NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -Status -Esperar 60"
+"Ja, em segundo plano, rode: $exe -NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -Status -Esperar 540 (volta assim que a pessoa colar; ela nao precisa avisar)"

@@ -19,7 +19,8 @@ param(
     [string] $DestinoCodex = (Join-Path $HOME '.codex\skills'),
     [switch] $SemCodex,
     [switch] $Completo,
-    [switch] $Preparar
+    [switch] $Preparar,
+    [string] $Conversa   # com -Preparar: a pasta da conversa do agente, para o comando do video sair pronto
 )
 $ErrorActionPreference = 'Stop'
 try { [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false } catch { }
@@ -106,18 +107,22 @@ if ($Preparar) {
         $pwshExe = Achar-Pwsh
     }
     if ($pwshExe) { "PWSH: $pwshExe" }
+    elseif (-not (Get-Command winget -ErrorAction SilentlyContinue)) { 'PowerShell 7: falta, e este Windows nao tem o winget para instalar sozinho (a pessoa pede a TI o "PowerShell 7").' }
+    else { 'PowerShell 7: falta; o winget nao conseguiu instalar pela Microsoft Store (loja bloqueada?).' }
     $conf = @(& (Join-Path $inst 'conferir.ps1') -TestarChave)
     $conf | Where-Object { $_ -notmatch '^(PRONTO|FALTA:)' }
     $fim = if ($conf.Count) { [string]$conf[-1] } else { 'FALTA: conferir' }
     $faltas = @(if ($fim -match '^FALTA: (.+)$') { $Matches[1] -split ',\s*' })
     $saida = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Respostas estruturadas\Boas-vindas'
-    $video = "& `"$pwshExe`" -NoProfile -ExecutionPolicy Bypass -File `"$inst\publicar.ps1`" -Roteiro `"$inst\primeiro-uso.roteiro.json`" -Saida `"$saida`" -Conversa `"<pasta desta conversa>`""
+    $comConversa = ''
+    if ($Conversa) { $comConversa = ' -Conversa "' + $Conversa + '"' }
+    $video = "& `"$pwshExe`" -NoProfile -ExecutionPolicy Bypass -File `"$inst\publicar.ps1`" -Roteiro `"$inst\primeiro-uso.roteiro.json`" -Saida `"$saida`"$comConversa"
     if ('chave' -in $faltas) {
         # a chave falta ou o Google recusou: abre a pagina e a janela agora, e volta na hora (a pessoa cola com calma)
         & (Join-Path $inst 'guardar-chave.ps1') -AbrirPagina
         $resto = @($faltas | Where-Object { $_ -ne 'chave' })
         if (-not $resto.Count) {
-            "PROXIMO: quando a pessoa disser que colou: powershell -NoProfile -ExecutionPolicy Bypass -File `"$inst\guardar-chave.ps1`" -Status -Esperar 60; com OK, o video: $video"
+            "PROXIMO: ja, em segundo plano: powershell -NoProfile -ExecutionPolicy Bypass -File `"$inst\guardar-chave.ps1`" -Status -Esperar 540 (volta assim que a pessoa colar); com OK, o video: $video"
             'CHAVE: a janela "Guardar a chave do Gemini" espera a pessoa colar a chave (a pagina do Google ja abriu).'
             exit 2
         }

@@ -8,7 +8,7 @@ Este arquivo é para o agente (Claude Code ou Codex). A pessoa mandou uma frase 
 - **Uma pergunta só, no começo** (passo 1). O "sim" dela vale para tudo o que a pergunta lista: instalar, o PowerShell 7, abrir a página e a janela da chave e gerar o vídeo de boas-vindas. Não peça de novo a cada passo. Pergunte outra vez só o que sair dessa lista.
 - **Nunca peça para a pessoa copiar comando, abrir o PowerShell, baixar ou descompactar nada.** Tudo isso é seu.
 - **Se você não consegue rodar comandos neste computador** (no Chat ou no Cowork do app), não baixe nem copie nada. Diga só: "Para instalar, eu preciso estar na aba **Code** do app do Claude. Abra a aba Code e mande a mesma frase lá." E pare.
-- O app pode pedir licença para cada comando, conforme a configuração dela. Se pedir, diga uma vez: "o app vai pedir licença para rodar os comandos da instalação; pode permitir". Esta instalação usa no máximo três comandos.
+- O app pode pedir licença para cada comando, conforme a configuração dela. Se pedir, diga uma vez: "o app vai pedir licença para rodar os comandos da instalação; pode permitir". Esta instalação usa no máximo três comandos: o do passo 2 (baixa e prepara tudo), a espera da chave no passo 3 (em segundo plano) e o vídeo no passo 4.
 - **A chave nunca passa pelo chat.** Não leia, não mostre nem imprima a variável `GEMINI_API_KEY`. Se a pessoa colar a chave na conversa, diga, sem repetir a chave, para apagá-la no Google AI Studio (a lixeira ao lado dela) e criar outra; a nova vai pela janela.
 - Termos de uso e cliques nas páginas do Google são da pessoa: você diz onde clicar, ela clica.
 - Se parar no meio, retome pelo passo 2: ele é seguro de repetir e diz o que falta.
@@ -17,21 +17,22 @@ Este arquivo é para o agente (Claude Code ou Codex). A pessoa mandou uma frase 
 
 Em três ou quatro linhas, e termine com a pergunta:
 
-> Esta skill transforma uma resposta num PDF com slides, na voz do Gemini e num vídeo com as páginas avançando junto da fala. É de graça: a voz usa uma chave grátis do Google, que dá uns 20 vídeos por dia.
+> Esta skill transforma uma resposta num PDF com slides, na voz do Gemini e num vídeo com as páginas avançando junto da fala. É de graça: a voz usa uma chave grátis do Google, que dá uns 40 pedidos de voz por dia, perto de 20 vídeos.
 >
-> Posso preparar tudo? Eu instalo a skill, instalo o PowerShell 7 da Microsoft se faltar (sem administrador), abro a página do Google para você criar a chave e uma janela para colar, e no fim gero o vídeo de boas-vindas, em que a própria skill se explica. Leva uns 5 minutos.
+> Posso preparar tudo? Eu baixo o pacote do link que você mandou (o repositório público no GitHub, menos de 1 MB; ou abro o ZIP dos seus Downloads), instalo a skill, instalo o PowerShell 7 da Microsoft se faltar (sem administrador), abro a página do Google para você criar a chave e uma janela para colar, e no fim gero o vídeo de boas-vindas, em que a própria skill se explica. Leva uns 5 minutos no total; o vídeo, uns 2.
 
 ## Passo 2. Preparar (um comando)
 
-Com o "sim", baixe o pacote **sempre de novo**, numa pasta nova (uma pasta antiga em Downloads pode ser de outra versão), e rode o `instalar.ps1 -Preparar` dele pelo PowerShell que vem no Windows. Num comando só, no PowerShell:
+Com o "sim", baixe o pacote **sempre de novo**, numa pasta nova (uma pasta antiga em Downloads pode ser de outra versão), e rode o `instalar.ps1 -Preparar` dele pelo PowerShell que vem no Windows. Num comando só, no PowerShell, aberto na pasta desta conversa (a primeira linha guarda essa pasta, para o vídeo aparecer aqui no fim):
 
 - **Com o link do GitHub:**
   ```
+  $conversa = (Get-Location).Path
   $d = Join-Path ([Environment]::GetFolderPath('UserProfile')) "Downloads\respostas-estruturadas-$(Get-Date -Format yyyyMMdd-HHmmss)"
   New-Item -ItemType Directory -Force $d | Out-Null
   Invoke-WebRequest "<link>/archive/refs/heads/main.zip" -OutFile "$d\pacote.zip"
   Expand-Archive "$d\pacote.zip" -DestinationPath $d
-  powershell -NoProfile -ExecutionPolicy Bypass -File "$d\respostas-estruturadas-main\instalar.ps1" -Preparar
+  powershell -NoProfile -ExecutionPolicy Bypass -File "$d\respostas-estruturadas-main\instalar.ps1" -Preparar -Conversa $conversa
   ```
 - **Com o ZIP nos Downloads:** o mesmo, mas em vez do `Invoke-WebRequest`, o `Expand-Archive` do `respostas-estruturadas*.zip` mais recente da pasta Downloads (ou do caminho que ela der). O `instalar.ps1` fica em `$d\respostas-estruturadas`.
 - **Sem PowerShell** (o shell do agente é o bash): rode o mesmo bloco com `powershell -NoProfile -Command "..."`.
@@ -47,7 +48,7 @@ A linha `PROXIMO:` traz o comando exato do passo seguinte, com os caminhos certo
 
 ## Passo 3. A chave (só se a janela abriu)
 
-Mande **uma mensagem** com os passos, e espere ela dizer que colou:
+Mande **uma mensagem** com os passos e, logo depois, sem esperar resposta, rode **em segundo plano** o comando de `-Status` da linha `PROXIMO:` (`guardar-chave.ps1 -Status -Esperar 540`). Ele volta sozinho assim que ela colar (ou em 9 minutos): ela não precisa voltar ao chat para avisar. Sem segundo plano, rode normal, com tempo-limite de 10 minutos.
 
 > Abri a página do Google e uma janela chamada "Guardar a chave do Gemini" (se não aparecer, está na barra de tarefas). Na página:
 > 1. Entre com uma conta Google (um Gmail serve) e, se pedir, aceite os termos.
@@ -55,20 +56,20 @@ Mande **uma mensagem** com os passos, e espere ela dizer que colou:
 > 3. Copie a chave (a linha comprida que começa com `AIza`) pelo botão de copiar.
 > 4. Cole na janela, com Ctrl+V, e aperte Enter. A chave não aparece enquanto você cola: é de propósito.
 >
-> Me avise quando colar.
+> Não precisa me avisar: assim que você colar, eu sigo sozinho para o vídeo.
 
 Se a conta Google da empresa não abrir o AI Studio (algumas empresas desligam), diga que um Gmail pessoal serve: a chave é só para a voz.
 
-Quando ela avisar, rode o comando de `-Status` da linha `PROXIMO:` (`guardar-chave.ps1 -Status -Esperar 60`):
+Se ela escrever antes de o `-Status` voltar, responda normalmente; o resultado chega sozinho. Quando ele voltar:
 
 - `OK`: vá direto ao passo 4, sem perguntar.
-- `AINDA ABERTA`: a janela ainda espera; ajude e rode o `-Status` de novo.
+- `AINDA ABERTA`: passaram os 9 minutos e a janela ainda espera. Pergunte em que passo ela está, ajude e rode o `-Status` de novo em segundo plano.
 - `GUARDADA SEM CONFERIR`: a rede da empresa não deixou falar com o Google. Diga isso. Ela pode testar em outra rede ou pedir à TI a liberação de `generativelanguage.googleapis.com`.
 - `NAO GUARDADA`: diga o motivo e rode o passo 2 de novo, que reabre a janela.
 
 ## Passo 4. O vídeo de boas-vindas (sem perguntar de novo)
 
-Diga em uma linha que está gerando o vídeo de boas-vindas (uns 2 minutos) e rode o comando do vídeo da linha `PROXIMO:`, trocando `<pasta desta conversa>` pela pasta em que o Claude Code está aberto. Rode em segundo plano. O vídeo é o primeiro resultado e também o tutorial: a própria skill explica, com a voz do Gemini, o que faz, como pedir e os dois níveis, e o sexto slide sai no visual do modo alto.
+Diga em uma linha que está gerando o vídeo de boas-vindas (uns 2 minutos) e rode, em segundo plano, o comando do vídeo da linha `PROXIMO:`. Ele sai completo, com os caminhos e a pasta desta conversa: não troque nada. O vídeo é o primeiro resultado e também o tutorial: a própria skill explica, com a voz do Gemini, o que faz, como pedir e os dois níveis, e o sexto slide sai no visual do modo alto.
 
 Leia só o `resultado.txt` da pasta de saída (`Documentos\Respostas estruturadas\Boas-vindas`).
 - `RESULT: OK` com a linha `Para a conversa:`: mande o vídeo e o PDF para a conversa (no app do Claude, pela ferramenta `SendUserFile`, com `display: render`, para o vídeo tocar ali). Sem essa ferramenta, dê o caminho do vídeo para ela abrir com dois cliques. Diga onde ficaram os arquivos, com o caminho completo: em computador da empresa, Documentos costuma estar dentro do OneDrive.
