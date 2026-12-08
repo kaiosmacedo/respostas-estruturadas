@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>{{TITULO}}</title>
+<style>
+  /* Um slide = uma pagina de 1280 x 720. O slide usa min-height de proposito: conteudo demais
+     vaza para uma pagina extra, e o gerador recusa o PDF em vez de esconder o texto. */
+  @page { size: 1280px 720px; margin: 0 }
+  * { box-sizing: border-box }
+  html, body { margin: 0; background: #fff; color: #17202a; font-family: "Segoe UI", system-ui, sans-serif;
+               -webkit-print-color-adjust: exact; print-color-adjust: exact }
+  .slide { position: relative; width: 1280px; min-height: 720px; padding: 60px 84px 84px;
+           border-top: 12px solid #1f6feb; break-after: page }
+  .slide:last-child { break-after: auto }
+  h2 { margin: 0 0 30px; font-size: 44px; line-height: 1.15; font-weight: 600; letter-spacing: -0.5px }
+  ul { margin: 0; padding-left: 34px }
+  li { font-size: 28px; line-height: 1.35; margin-bottom: 16px }
+  li::marker { color: #1f6feb }
+  strong { font-weight: 600; color: #0b3d91 }
+  .sub { margin: 0; font-size: 28px; color: #51606f }
+  .fala { margin: 0; font-size: 26px; line-height: 1.45 }
+  .destaque { margin: 30px 0 0; padding: 20px 28px; font-size: 30px; line-height: 1.3; font-weight: 600;
+              color: #0b3d91; background: #eaf2ff; border-left: 8px solid #1f6feb; border-radius: 6px }
+  .nota { margin: 24px 0 0; font-size: 20px; color: #51606f }
+  table { width: 100%; border-collapse: collapse; font-size: 24px; line-height: 1.3 }
+  th { text-align: left; padding: 12px 16px; color: #51606f; font-weight: 600; border-bottom: 3px solid #1f6feb }
+  td { padding: 12px 16px; border-bottom: 1px solid #d5dde6; vertical-align: top }
+  footer { position: absolute; left: 84px; right: 84px; bottom: 28px; display: flex; justify-content: space-between;
+           font-size: 16px; color: #8795a3 }
+  .capa { display: flex; flex-direction: column; justify-content: center; background: #0b1f3a; color: #fff;
+          border-top-color: #4d94ff }
+  .capa h2 { font-size: 64px; margin-bottom: 20px }
+  .capa .sub { color: #b9cdea }
+  .capa footer { color: #7f97b8 }
+
+  /* ---- nivel alto: o visual dos decks de decisao (fundo claro quente, titulo que afirma, numeros, graficos e fonte) */
+  body.alto { background: #f6f4ef; color: #1b2a41 }
+  .alto .slide, .slide.alto { background: #f6f4ef; border-top: none; padding: 50px 72px 92px }
+  .alto .secao { margin: 0 0 10px; font-size: 17px; letter-spacing: 2.5px; text-transform: uppercase; color: #c55a11; font-weight: 600 }
+  .alto h2 { font-family: Cambria, Georgia, "Times New Roman", serif; font-size: 40px; font-weight: 700; color: #1b2a41;
+             letter-spacing: 0; margin-bottom: 24px }
+  .alto strong { color: #1b2a41; font-weight: 700 }
+  .alto .sub { font-size: 23px; color: #4a5768; margin: -8px 0 18px }
+  .alto li { font-size: 20px; line-height: 1.38; margin-bottom: 8px }
+  .alto li::marker { color: #c55a11 }
+  .alto ul { padding-left: 24px }
+  .alto .fala { font-size: 23px }
+  .alto .corpo { display: flex; flex-direction: column; gap: 18px }
+  .alto .duas { display: grid; grid-template-columns: 1.3fr 1fr; gap: 24px; align-items: start }
+  .alto .col { display: flex; flex-direction: column; gap: 16px; min-width: 0 }
+  .alto .painel { background: #fff; border: 1px solid #e4e0d6; border-radius: 12px; padding: 16px 22px }
+  .alto .painel h3 { margin: 0 0 10px; font-size: 20px; color: #1b2a41 }
+  .alto .numeros { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 16px }
+  .alto .num { background: #fff; border: 1px solid #e4e0d6; border-radius: 12px; padding: 16px 20px }
+  .alto .num b { display: block; font-size: 40px; line-height: 1.05; margin-bottom: 8px; color: var(--c) }
+  .alto .num span { font-size: 17px; line-height: 1.35; color: #2b3a4f }
+  .alto .chamada { background: #14213d; color: #fff; border-radius: 12px; padding: 18px 24px }
+  .alto .chamada .rot { margin: 0 0 6px; color: #f0a35e; font-weight: 700; font-size: 17px }
+  .alto .chamada h3 { margin: 0 0 8px; font-family: Cambria, Georgia, serif; font-size: 26px; line-height: 1.2 }
+  .alto .chamada p { margin: 0 0 6px; font-size: 17px; line-height: 1.4; color: #dfe6f1 }
+  .alto .chamada strong { color: #f0a35e }
+  .alto .caixa { background: #e8ecf2; border-radius: 12px; padding: 14px 22px; font-size: 17px; line-height: 1.45 }
+  .alto .imagem { margin: 0 }
+  .alto .imagem img { display: block; width: 100%; max-height: 440px; object-fit: contain; background: #fff; border: 1px solid #d5dbe5; border-radius: 8px }
+  .alto .imagem figcaption { font-size: 15px; color: #555; margin-top: 8px }
+  .alto .destaque { margin: 0; padding: 16px 24px; font-size: 22px; background: #fff; color: #1b2a41; border-left: 8px solid #c55a11 }
+  .alto .kpi { background: #fff; border: 1px solid #e4e0d6; border-left: 6px solid var(--c); border-radius: 10px; padding: 11px 18px }
+  .alto .kpi b { font-size: 26px; color: var(--c) }
+  .alto .kpi i { font-style: normal; font-weight: 700; font-size: 17px; margin-left: 8px }
+  .alto .kpi span { display: block; font-size: 16px; line-height: 1.35; color: #2b3a4f; margin-top: 2px }
+  .alto .graf { background: #fff; border: 1px solid #e4e0d6; border-radius: 12px; padding: 16px 22px 12px }
+  .alto .graf h3 { margin: 0 0 10px; font-size: 18px }
+  .alto .barras { display: flex; align-items: flex-end; gap: 14px; height: 230px; border-bottom: 2px solid #cfc9bb; padding: 0 6px }
+  .alto .barra { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100% }
+  .alto .barra em { font-style: normal; font-weight: 700; font-size: 18px; margin-bottom: 6px; color: #1b2a41; white-space: nowrap }
+  .alto .barra div { width: 100%; max-width: 110px; background: var(--c); border-radius: 4px 4px 0 0 }
+  .alto .rotulos { display: flex; gap: 14px; padding: 8px 6px 0 }
+  .alto .rotulos span { flex: 1; text-align: center; font-size: 14px; line-height: 1.3; color: #3a4759 }
+  .alto .hbarras { display: flex; flex-direction: column; gap: 9px }
+  .alto .hb { display: grid; grid-template-columns: 210px 1fr 96px; align-items: center; gap: 12px; font-size: 16px }
+  .alto .hb .trilho { background: #efece4; border-radius: 4px; height: 20px }
+  .alto .hb .trilho div { height: 100%; background: var(--c); border-radius: 4px }
+  .alto .hb em { font-style: normal; font-weight: 700; text-align: right }
+  .alto .graf .leg { margin: 8px 0 0; font-size: 14px; color: #5a6676 }
+  .alto .passos { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: 14px }
+  .alto .passo { background: #fff; border: 1px solid #e4e0d6; border-top: 5px solid var(--c); border-radius: 10px; padding: 13px 16px }
+  .alto .passo b { display: block; font-size: 14px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--c); margin-bottom: 4px }
+  .alto .passo h4 { margin: 0 0 6px; font-size: 19px; line-height: 1.25 }
+  .alto .passo p { margin: 0; font-size: 15px; line-height: 1.4; color: #2b3a4f }
+  .alto table { font-size: 17px; background: #fff; border-radius: 10px; overflow: hidden }
+  .alto th { background: #eae6dc; color: #1b2a41; border-bottom: none; padding: 9px 14px; font-size: 15px }
+  .alto td { padding: 8px 14px; border-bottom: 1px solid #ece8de }
+  .alto .fonte { position: absolute; left: 72px; right: 72px; bottom: 50px; margin: 0; font-size: 13px; color: #2f5fa7; text-decoration: underline }
+  .alto footer { left: 72px; right: 72px; bottom: 22px; font-size: 13px; color: #9a9384 }
+  .alto .nota { font-size: 15px; margin: 0; color: #5a6676 }
+  .alto .capa { background: #14213d; color: #fff }
+  .alto .capa .secao { color: #f0a35e }
+  .alto .capa h2 { color: #fff; font-size: 56px }
+  .alto .capa .sub { color: #c9d3e3; font-size: 25px; margin: 0 }
+  .alto .capa footer { color: #8b9bb8 }
+
+  /* ---- quadros do video (gerar_pdf.ps1 -Quadros): o bloco que a fala trata fica aceso e os outros esmaecem.
+     A segunda regra evita esmaecer duas vezes o item que esta dentro de um bloco ja esmaecido. */
+  .slide[data-foco] [data-f]:not([data-on]):not(:has([data-on])) { opacity: .3 }
+  .slide[data-foco] [data-f]:not(:has([data-on])) [data-f] { opacity: 1 }
+  /* a barra de avanco cresce a cada quadro e o contador de slides fica maior: quem assiste ve que o video anda */
+  .avanco { position: absolute; left: 0; right: 0; bottom: 0; height: 8px; background: rgba(128, 128, 128, .22) }
+  .avanco div { height: 100%; background: #1f6feb }
+  .alto .avanco div { background: #c55a11 }
+  .video footer span:last-child { font-size: 19px; font-weight: 600; color: #51606f }
+  .video .capa footer span:last-child { color: #c9d3e3 }
+</style>
+{{TEMA}}
+</head>
+<body class="{{NIVEL}}">
+{{SLIDES}}
+</body>
+</html>

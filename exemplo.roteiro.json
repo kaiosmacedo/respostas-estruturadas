@@ -1,0 +1,39 @@
+{
+  "titulo": "Exemplo de resumo para decidir",
+  "observacao": "Modelo de roteiro: copie, troque o conteúdo e rode o publicar.ps1.",
+  "modelo": "gemini-3.8-flash-lite-tts",
+  "modelos_reserva": ["gemini-3.8-flash-tts"],
+  "voz": "Zephyr",
+  "estilo": "Brazilian Portuguese. Clear, warm and confident, at a natural pace, like someone presenting a decision to a colleague.",
+  "pausa_ms": 900,
+  "segmentos": [
+    {
+      "capa": true,
+      "titulo": "Exemplo de resumo para decidir",
+      "subtitulo": "O que mudou, o que falta e o que você precisa decidir",
+      "texto": "Este é um resumo curto para decidir. Em três partes, ele mostra o que mudou, o que falta e qual é a decisão que depende de você."
+    },
+    {
+      "titulo": "O que mudou",
+      "pontos": [
+        "Cada ponto cabe em **uma linha** e diz uma coisa só",
+        "No máximo cinco pontos por slide",
+        "O detalhe fica na fala, não no slide"
+      ],
+      "destaque": "Uma frase em destaque, quando houver um número ou uma conclusão",
+      "texto": "{pontos.1}Cada ponto do slide cabe em uma linha e diz uma coisa só. {pontos.2}São no máximo cinco por slide. {pontos.3}O detalhe fica nesta fala, e não no slide. {destaque}Quando houver um número ou uma conclusão, ele ganha uma frase em destaque."
+    },
+    {
+      "titulo": "A decisão",
+      "tabela": {
+        "colunas": ["Caminho", "Ganho", "Custo"],
+        "linhas": [
+          ["A", "Entrega nesta semana", "Refaz uma parte depois"],
+          ["B", "Fica pronto de uma vez", "Mais duas semanas"]
+        ]
+      },
+      "nota": "Recomendação: caminho A.",
+      "texto": "{tabela}São dois caminhos. {tabela.1}O primeiro entrega nesta semana, mas refaz uma parte depois. {tabela.2}O segundo fica pronto de uma vez e leva mais duas semanas. {nota}A recomendação é o primeiro."
+    }
+  ]
+}

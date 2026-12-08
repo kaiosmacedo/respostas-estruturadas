@@ -1,0 +1,96 @@
+{
+  "titulo": "Boas-vindas às respostas estruturadas",
+  "observacao": "O primeiro vídeo da skill: ela mesma explica o que faz, como pedir em qualquer conversa, os dois níveis (com um slide de exemplo do alto) e a cota grátis da voz.",
+  "modelo": "gemini-3.8-flash-lite-tts",
+  "modelos_reserva": ["gemini-3.8-flash-tts"],
+  "voz": "Zephyr",
+  "estilo": "Brazilian Portuguese. Clear, warm and welcoming, at a natural pace, like a colleague showing a new tool for the first time.",
+  "pausa_ms": 900,
+  "segmentos": [
+    {
+      "capa": true,
+      "titulo": "Suas respostas viram vídeo",
+      "subtitulo": "PDF, voz e vídeo a partir de um pedido no Claude, de graça",
+      "texto": "Este vídeo foi feito pela skill que você acabou de instalar. Em uns dois minutos, ela mesma mostra o que faz, como pedir e por que não custa nada."
+    },
+    {
+      "titulo": "O que sai de cada pedido",
+      "pontos": [
+        "**PDF** com os slides, para mandar ou imprimir",
+        "**Áudio** com a voz do Gemini, para ouvir no caminho",
+        "**Vídeo** com as páginas avançando junto da fala",
+        "**Nota** em Markdown, que abre em qualquer editor"
+      ],
+      "destaque": "Você pede; o Claude escreve o roteiro e roda um comando só.",
+      "texto": "{pontos.1}De cada pedido sai um PDF com os slides. {pontos.2}Sai também o áudio, com esta voz do Gemini. {pontos.3}E o vídeo une os dois, com o destaque andando junto da fala, como agora. {pontos.4}Por fim, uma nota em Markdown, que abre em qualquer editor. {destaque}Você só pede: o Clóde escreve o roteiro e roda um comando."
+    },
+    {
+      "titulo": "Como pedir, em qualquer conversa",
+      "pontos": [
+        "\"Me dá um **output estruturado** disso\"",
+        "\"Usa a skill de **respostas estruturadas**\"",
+        "\"**Narra** esta apresentação\", com o PDF que você já tem"
+      ],
+      "nota": "Também vale chamar pelo nome: /respostas-estruturadas.",
+      "texto": "{pontos.1}Em qualquer conversa, peça um output estruturado e o Clóde já entende. {pontos.2}Ou peça para ele usar a skill de respostas estruturadas. {pontos.3}E, se você já tem uma apresentação pronta, exporte em PDF e peça para narrar: os slides não mudam. {nota}Também dá para chamar pelo nome, com a barra."
+    },
+    {
+      "titulo": "Onde ajuda no dia a dia",
+      "pontos": [
+        "**Checkpoint de uma spec:** o que se decidiu e o que falta, antes de seguir",
+        "**Fim de uma entrega:** o que foi feito e o que precisa decidir",
+        "**Um assunto para revisar** ouvindo, no caminho"
+      ],
+      "destaque": "\"Fechei a spec: me dá o checkpoint em output estruturado\"",
+      "texto": "{pontos.1}Um exemplo: terminou de escrever a spec de um projeto? Peça o checkpoint, com o que se decidiu e o que falta, antes de seguir. {pontos.2}No fim de uma entrega, o resumo do que foi feito e do que precisa decidir. {pontos.3}E um assunto para revisar ouvindo. {destaque}Basta uma frase assim."
+    },
+    {
+      "titulo": "Dois níveis: padrão e alto",
+      "tabela": {
+        "colunas": ["Nível", "Quando", "Vídeo"],
+        "linhas": [
+          ["Padrão", "O dia a dia: fechar, decidir, revisar", "Até 2 min"],
+          ["Alto", "Ver muito melhor: números, gráficos, comparação", "Até 5 min"]
+        ]
+      },
+      "nota": "Para o alto, diga \"modo alto\". O próximo slide é um exemplo dele.",
+      "texto": "{tabela.1}O padrão é o do dia a dia, como este vídeo: até dois minutos. {tabela.2}O alto vai até cinco minutos e é para enxergar muito melhor, com números, gráficos e comparações na tela. {nota}Basta dizer modo alto. O próximo slide mostra como ele fica."
+    },
+    {
+      "nivel": "alto",
+      "secao": "Exemplo do modo alto",
+      "titulo": "A voz é grátis e dá para uns 20 vídeos por dia",
+      "numeros": [
+        { "valor": "R$ 0", "texto": "a chave do Google AI Studio, com qualquer Gmail", "cor": "verde" },
+        { "valor": "4", "texto": "modelos de voz, com uns 10 pedidos por dia cada", "cor": "azul" },
+        { "valor": "1 a 2", "texto": "pedidos de voz por vídeo padrão", "cor": "laranja" }
+      ],
+      "grafico": {
+        "horizontal": true,
+        "titulo": "Pedidos de voz por dia, no plano grátis",
+        "itens": [
+          { "rotulo": "Cota do dia, 4 modelos", "valor": 40, "texto": "uns 40", "cor": "verde" },
+          { "rotulo": "Um vídeo alto", "valor": 6, "texto": "4 a 6", "cor": "laranja-claro" },
+          { "rotulo": "Um vídeo padrão", "valor": 2, "texto": "1 a 2", "cor": "laranja" }
+        ]
+      },
+      "passos": [
+        { "rotulo": "1", "titulo": "Você pede", "texto": "Em qualquer conversa", "cor": "azul" },
+        { "rotulo": "2", "titulo": "O Gemini fala", "texto": "Com a sua chave grátis", "cor": "verde" },
+        { "rotulo": "3", "titulo": "O vídeo sai", "texto": "Em uns 2 minutos", "cor": "laranja" }
+      ],
+      "direita": { "chamada": { "rotulo": "Sem custo", "titulo": "Quando um modelo esgota, a skill passa para o próximo", "texto": "A cota volta todo dia, às 5h de Brasília." } },
+      "fonte": "cota do plano grátis do Gemini, vista em dezembro de 2026",
+      "texto": "{numeros.1}Este slide já é do modo alto, e o assunto é a voz: a chave é grátis, com qualquer conta Google. {numeros.2}São quatro modelos de voz, com uns dez pedidos por dia cada um. {numeros.3}E um vídeo padrão gasta só um ou dois pedidos. {grafico}Somando, são perto de quarenta por dia: dá para uns vinte vídeos. {passos.1}Você pede. {passos.2}O Gemini fala, com a sua chave. {passos.3}E o vídeo sai em uns dois minutos. {direita.chamada}Quando um modelo esgota, a skill passa sozinha para o próximo."
+    },
+    {
+      "titulo": "Agora é a sua vez",
+      "pontos": [
+        "Tudo fica em **Documentos\\Respostas estruturadas**, uma pasta por assunto",
+        "Esforço do Claude: **médio** no padrão, **alto** no modo alto"
+      ],
+      "destaque": "Peça o seu primeiro: \"output estruturado do que eu fiz hoje\"",
+      "texto": "{pontos.1}Tudo fica na pasta Respostas estruturadas, em Documentos, uma pasta por assunto. {pontos.2}No Clóde, o esforço médio basta no padrão; no modo alto, use o alto. {destaque}Agora, peça o seu primeiro."
+    }
+  ]
+}

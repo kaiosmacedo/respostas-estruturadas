@@ -1,0 +1,107 @@
+{
+  "titulo": "Exemplo de resumo no nivel alto",
+  "nivel": "alto",
+  "observacao": "Modelo do nível alto: copie, troque o conteúdo e rode o publicar.ps1.",
+  "resumo": "Uma frase que diz a conclusão e o pedido: o que mudou, quanto, e o que fica para decidir.",
+  "estado": "Primeira versão. É proposta: nada mudou ainda.",
+  "publico": "quem decide",
+  "apoio": ["[[Nota de onde vieram os números]]", "[[Outra nota de apoio]]"],
+  "modelo": "gemini-3.8-flash-lite-tts",
+  "modelos_reserva": ["gemini-3.8-flash-tts"],
+  "voz": "Zephyr",
+  "estilo": "Brazilian Portuguese. Clear, warm and confident, at a natural pace, like someone presenting a decision to a colleague.",
+  "pausa_ms": 900,
+  "segmentos": [
+    {
+      "capa": true,
+      "secao": "Resumo para decidir",
+      "titulo": "Exemplo de resumo no nível alto",
+      "subtitulo": "O título de cada slide afirma; os números têm fonte; o fim pede uma decisão",
+      "texto": "Este é o exemplo do nível alto. Cada slide afirma a conclusão no título, mostra os números com a fonte e termina pedindo uma decisão."
+    },
+    {
+      "secao": "O caminho",
+      "titulo": "Do que mais pesou até a decisão, em cinco paradas",
+      "pontos": [
+        "**Em uma página:** o que mais pesou e a proposta",
+        "**O achado:** cada passo relê tudo o que veio antes",
+        "**O teste:** recomeçar limpo gasta menos da metade",
+        "**O plano:** três passos, cada um com um teste",
+        "**Para decidir:** duas decisões, com a recomendação"
+      ],
+      "fala": "O caminho da apresentação: o resumo, o achado, o teste, o plano e as decisões.",
+      "texto": "{pontos.1}Começo pelo resumo em uma página. {pontos.2}Depois, o achado principal. {pontos.3}Em seguida, o teste que confirma. {pontos.4}Então o plano, em três passos. {pontos.5}E, no fim, as duas decisões que dependem de você."
+    },
+    {
+      "secao": "1 · Em uma página",
+      "titulo": "O que mais pesou foi a espera, não o trabalho",
+      "numeros": [
+        { "valor": "81%", "texto": "do tempo foi espera por resposta", "cor": "laranja" },
+        { "valor": "19%", "texto": "foi trabalho de fato", "cor": "azul" },
+        { "valor": "3×", "texto": "mais rápido com a proposta", "cor": "verde" }
+      ],
+      "painel": { "titulo": "O que notamos", "pontos": ["A espera se repete a cada rodada", "Cada rodada recomeça do zero", "O trabalho em si é curto"] },
+      "direita": { "chamada": { "rotulo": "A proposta", "titulo": "Uma rodada curta por resposta", "texto": "Começa limpa, a partir do resumo.", "decidir": "testar na próxima rodada." } },
+      "fonte": "medição de exemplo, só para mostrar o formato",
+      "fala": "O que mais pesou foi a espera; a proposta é uma rodada curta por resposta.",
+      "texto": "{numeros.1}Oitenta e um por cento do tempo foi espera por resposta. {numeros.2}Só dezenove por cento foi trabalho. {painel}A espera se repete a cada rodada, e cada rodada recomeça do zero. {direita.chamada}A proposta é uma rodada curta por resposta, que começa limpa a partir do resumo. {numeros.3}Com ela, fica três vezes mais rápido.",
+      "perguntas": [{ "p": "Isso já mudou alguma coisa?", "r": "Não. É proposta; o teste vem na próxima rodada." }]
+    },
+    {
+      "secao": "2 · Por que custa",
+      "titulo": "Cada passo relê tudo o que veio antes",
+      "grafico": {
+        "titulo": "Tamanho da conversa a cada passo, em mil",
+        "itens": [
+          { "rotulo": "Passo 1", "valor": 120, "texto": "120" },
+          { "rotulo": "Passo 2", "valor": 260, "texto": "260" },
+          { "rotulo": "Passo 3", "valor": 410, "texto": "410", "cor": "laranja-claro" },
+          { "rotulo": "Passo 4", "valor": 640, "texto": "640", "cor": "laranja" }
+        ],
+        "legenda": "Cada barra é o fim de um passo."
+      },
+      "direita": {
+        "cartoes": [
+          { "valor": "75%", "extra": "reler", "texto": "foi reler a conversa", "cor": "laranja" },
+          { "valor": "9%", "extra": "escrever", "texto": "foi o texto novo", "cor": "azul" }
+        ]
+      },
+      "fonte": "exemplo",
+      "texto": "{grafico}Cada passo relê tudo o que veio antes, e a conversa cresce a cada um. {direita.cartoes.1}Setenta e cinco por cento foi reler a conversa. {direita.cartoes.2}Só nove por cento foi texto novo.",
+      "expansoes": [{ "titulo": "Como foi medido", "texto": "Um parágrafo ou uma lista com o método.\nPode ter várias linhas." }]
+    },
+    {
+      "secao": "3 · Comparação",
+      "titulo": "Recomeçar limpo gasta menos da metade",
+      "grafico": {
+        "horizontal": true,
+        "itens": [
+          { "rotulo": "Como foi", "valor": 18.4, "texto": "18,4 mi", "cor": "laranja" },
+          { "rotulo": "Uma sessão só", "valor": 11.5, "texto": "11,5 mi", "cor": "laranja-claro" },
+          { "rotulo": "Limpa a cada rodada", "valor": 7.3, "texto": "6,8–7,9 mi", "cor": "verde" }
+        ]
+      },
+      "caixa": { "titulo": "A hipótese.", "texto": "As mesmas chamadas, mudando só o tamanho da conversa de partida. É estimativa, não medição." },
+      "fonte": "exemplo",
+      "texto": "{grafico.1}Como foi, dezoito milhões. {grafico.2}Numa sessão só, onze. {grafico.3}Recomeçando limpa a cada rodada, de seis a oito. {caixa}É estimativa."
+    },
+    {
+      "secao": "4 · O plano",
+      "titulo": "Três passos, cada um com um teste",
+      "passos": [
+        { "rotulo": "Semana 1", "titulo": "Testar", "texto": "Na próxima rodada, medindo do mesmo jeito.", "cor": "azul" },
+        { "rotulo": "Semana 2", "titulo": "Ajustar", "texto": "Corrigir o que o teste mostrar.", "cor": "laranja" },
+        { "rotulo": "Semana 3", "titulo": "Adotar", "texto": "Virar o padrão, se o ganho se confirmar.", "cor": "verde" }
+      ],
+      "tabela": { "colunas": ["Passo", "Critério"], "linhas": [["Testar", "Medir com a mesma régua"], ["Adotar", "Ganho acima de 40%"]] },
+      "texto": "{passos}O plano tem três passos: testar na próxima rodada, ajustar o que aparecer e adotar. {tabela}O critério para adotar é um ganho acima de quarenta por cento, medido com a mesma régua."
+    },
+    {
+      "secao": "5 · Para decidir",
+      "titulo": "Duas decisões, com a recomendação",
+      "tabela": { "colunas": ["Decisão", "Recomendo"], "linhas": [["Testar a proposta", "Sim, na próxima rodada"], ["Virar padrão", "Só depois do teste"]] },
+      "direita": { "chamada": { "rotulo": "Recomendação", "titulo": "Testar já, adotar depois", "texto": "O teste é barato e mede de verdade." } },
+      "texto": "{tabela}A decisão é testar a proposta na próxima rodada. {direita.chamada}E só adotar como padrão depois do teste."
+    }
+  ]
+}

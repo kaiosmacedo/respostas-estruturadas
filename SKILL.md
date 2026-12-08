@@ -1,0 +1,140 @@
+---
+name: respostas-estruturadas
+description: "Transforma uma resposta em PDF com slides, áudio com a voz do Gemini, vídeo com as páginas avançando junto da fala e uma nota em Markdown, a partir de um roteiro JSON, em dois níveis (padrão, até 2 min, e alto, até 5 min). Também narra uma apresentação pronta (um PDF que já existe) sem refazer os slides. Use quando a pessoa pedir um output estruturado, uma resposta estruturada, um resumo em vídeo, um checkpoint (de uma spec, de uma entrega, de uma decisão), uma apresentação, um deck, um resumo falado ou o modo alto, ou para narrar um PDF; e na primeira vez, para preparar o computador (siga o PRIMEIRO-USO.md)."
+---
+
+# Respostas estruturadas: PDF, voz e vídeo a partir de um pedido
+
+Você escreve um roteiro curto em JSON, roda **um comando** e lê **um arquivo** de resultado. Saem o PDF, o áudio (M4A), o vídeo (MP4) e a nota.
+
+## Primeira vez neste computador
+
+Antes do primeiro pedido, rode o diagnóstico (só lê; com `-TestarChave`, confere a chave com o Google sem gastar cota de voz):
+
+```
+pwsh -NoProfile -ExecutionPolicy Bypass -File "<pasta desta skill>\conferir.ps1" -TestarChave
+```
+
+Se a última linha não for `PRONTO`, ou se a pessoa disser que acabou de instalar, **leia e siga o `PRIMEIRO-USO.md` desta pasta** antes de qualquer outra coisa: ele prepara a chave do Gemini e faz o primeiro vídeo junto com ela.
+
+## A voz: só pelo Gemini
+
+- A voz sai **somente** da API do Gemini, com a chave da própria pessoa (variável `GEMINI_API_KEY` do usuário). Não troque por voz do Windows, outro provedor ou um script improvisado: a voz e a conferência da fala dependem do Gemini.
+- Se faltar chave, rede, cota ou modelo, ou se a geração ou a conferência falhar, pare o áudio, diga o motivo concreto e pergunte à pessoa como seguir. O resultado `PARCIAL` quer dizer isso: o PDF saiu, o áudio não.
+- Antes de parar por cota, o comando já tentou sozinho todos os modelos de voz da lista (ver "Os modelos de voz").
+- `-SemAudio` só quando a pessoa pedir uma entrega sem voz.
+- **A chave nunca passa pelo chat**, nem vai para roteiro, código, log ou documento. Não leia nem imprima a variável para conferir: use o `conferir.ps1 -TestarChave`. Se a pessoa colar a chave na conversa, diga para apagar essa chave no Google AI Studio e criar outra pelo `guardar-chave.ps1`.
+- **O roteiro vai para o Google.** Nada de nome de cliente, valores ou dado pessoal na fala: diga "o cliente", "o sistema", "a empresa". É cuidado seu ao escrever; a pessoa já sabe, não precisa avisar a cada pedido.
+
+**Regra de custo.** Escreva o roteiro, rode um comando, leia o resultado. Não ajuste slide por slide nem gere áudio à toa. Para corrigir, edite o roteiro e rode de novo: os trechos de voz que não mudaram vêm do cache.
+
+## 0. O nível
+
+| Nível | Quando | O que sai |
+| --- | --- | --- |
+| **Padrão** | O dia a dia: o checkpoint de uma spec, o fim de uma entrega, um ponto de decisão, um resumo falado | 5 a 7 slides com pontos e tabela, fala de 30 a 60 palavras por slide, **até 2 min** (380 palavras no total) |
+| **Alto** (`"nivel": "alto"`) | Quando vale enxergar muito melhor: números, gráficos, comparações, uma decisão grande ou uma pesquisa funda; ou a pessoa pede "completo", "profundo", "modo alto" | 9 a 12 slides no visual de deck de decisão: título que afirma a conclusão, números, gráficos, fonte no pé. Fala de 50 a 90 palavras por slide, **até 5 min** (900 palavras). Nota completa, com expansões e "Se perguntarem" |
+
+- **Quem escolhe é você**, pelo sinal acima. Diga em uma linha qual nível usou e por quê. A pessoa troca com uma palavra ("modo alto", "só o resumo").
+- **Vídeo curto.** O comando recusa fala acima do teto. Para caber, corte slides e leve o detalhe para a nota, não para a fala.
+- **Curto não é incompleto:** o roteiro traz o que foi feito, o que falta e cada decisão com a recomendação. Corte o como e o porquê, nunca o resultado.
+- **O alto custa mais:** de 4 a 6 pedidos de voz (a cota grátis é de uns 10 por dia em cada um dos 4 modelos, uns 40 no total). Um alto por assunto.
+- **Um slide do alto dentro do padrão:** `"nivel": "alto"` num segmento faz só aquele slide sair no visual do alto, com os blocos dele (`secao`, `numeros`, `grafico`, `passos`, `direita`...). Serve para um número ou uma comparação que pede mais do que pontos. O vídeo de boas-vindas usa isso para mostrar o alto.
+- **O esforço do agente** (no Claude, escolhido junto com o modelo) muda o cuidado do roteiro, não a voz: médio basta no padrão; alto no nível alto e ao narrar um deck com muitas telas.
+
+## 1. Escreva o roteiro
+
+Um arquivo JSON numa pasta de trabalho (por padrão, `Documentos\Respostas estruturadas\<assunto>\roteiro.json`). Copie o cabeçalho de `exemplo.roteiro.json` e troque o conteúdo.
+
+| Campo | Para quê |
+| --- | --- |
+| `titulo` | Nome da apresentação e dos arquivos: sem `\ / : * ? " < > \|` |
+| `modelo`, `voz`, `estilo`, `pausa_ms`, `modelos_reserva` | A voz. Mantenha os do exemplo, a não ser que a pessoa peça outra |
+| `observacao` | Uma frase; vira a descrição da nota |
+| `segmentos` | Um item por slide, na ordem |
+
+Em cada segmento: `titulo` (obrigatório), `texto` (a fala, obrigatória com áudio), `pontos` (até 5 linhas; `**assim**` vira negrito), `destaque` (uma frase em caixa), `tabela` (`{"colunas": [...], "linhas": [[...]]}`), `nota` (linha no pé) e, no primeiro, `"capa": true` com `subtitulo`.
+
+- Uma ideia por slide; o detalhe vai na fala. O slide que não couber numa página é recusado: reduza ou divida.
+- Palavra de pronúncia difícil vai escrita como se fala, dentro de `texto`.
+- **A fala narra, não lê:** não comece pelo título nem diga "slide 2"; abra com o que o título não diz.
+
+### O foco do vídeo
+
+O vídeo destaca o bloco de que a fala trata, com marcadores `{alvo}` no começo das frases de `texto`:
+
+```
+"texto": "{titulo}A dor tem duas partes. {pontos.1}A primeira são os projetos antigos. {pontos.2}A segunda é o trabalho novo. {destaque}Falta um lugar só."
+```
+
+- Alvos: `{pontos}`, `{tabela}`, `{destaque}`, `{nota}` e, no alto, `{numeros}`, `{painel}`, `{grafico}`, `{passos}`, `{cartoes}`, `{chamada}`, `{caixa}`. Na coluna da direita, `direita.` na frente (`{direita.cartoes}`). Um item só: `{pontos.3}`, `{tabela.1}` (a linha). `{titulo}` esmaece tudo; `{tudo}` acende tudo.
+- **A capa fala até 30 palavras** (o comando recusa mais), e o slide seguinte já vem com um foco por item, para quem recebe perceber que o vídeo anda.
+- Alvo que não existe no slide para o comando antes do áudio, com a lista dos válidos. Mexer nos marcadores não gasta pedido de voz.
+- **Tudo o que está na tela acende em algum momento.** Num slide com focos, cada item (ponto, número, passo, linha, barra, cartão, o destaque, a nota) precisa do marcador dele ou do bloco inteiro: `{passos}` acende os três; `{passos.1}`, `{passos.2}` e `{passos.3}`, um de cada vez. O que a fala nunca acende fica apagado o slide inteiro: o comando recusa antes do áudio e diz quais faltam. Cite na fala ou tire do slide.
+
+### Nível alto
+
+Copie `exemplo-alto.roteiro.json`, que usa todos os blocos. No topo: `nivel: "alto"`, `resumo` (a conclusão em uma frase), `estado`, `publico` e `apoio` (links). Em cada slide, além dos blocos do padrão: `secao` (etiqueta em cima do título), `numeros` (`[{valor, texto, cor}]`), `painel` (`{titulo, pontos}`), `grafico` (`{titulo, itens: [{rotulo, valor, texto, cor}], legenda, horizontal}`), `passos`, `cartoes`, `chamada` (`{rotulo, titulo, texto, decidir}`), `caixa`, `imagem` (`{arquivo, legenda}`, caminho absoluto; a imagem não vai ao Google), `direita` (os mesmos blocos na coluna da direita), `fonte`, `fala`, `expansoes` e `perguntas` (`[{p, r}]`). Cores: `laranja`, `laranja-claro`, `azul`, `azul-claro`, `verde`, `vermelho`, `cinza`, `roxo` ou `#rrggbb`.
+
+A espinha de um alto bom: capa curta → o caminho (agenda com um foco por item) → em uma página (números e a proposta) → um slide por achado, com número e fonte → o plano → para decidir (tabela com a recomendação) → onde está tudo.
+
+
+## 2. Rode um comando, em segundo plano
+
+```
+pwsh -NoProfile -ExecutionPolicy Bypass -File "<pasta desta skill>\publicar.ps1" -Roteiro <roteiro.json> -Saida <pasta> [-Apresentacao <pdf pronto>] [-CopiarPara <pasta>] [-Conversa <pasta da conversa>] [-SemAudio]
+```
+
+- `-Saida`: a pasta da entrega (a do roteiro serve).
+- `-CopiarPara`: leva o PDF, o áudio, o vídeo e a nota para outra pasta, como a de um cofre do Obsidian.
+- `-Conversa`: a pasta em que a conversa do Claude Code está aberta. O comando copia o vídeo e o PDF para `.claude\video` dela, porque o app só toca na conversa o vídeo que está dentro da pasta dela.
+- Leva de 1 a 3 minutos no padrão. O vídeo sai do áudio já conferido, sem gastar pedido de voz.
+
+### Narrar uma apresentação pronta
+
+Quando a pessoa já tem o deck (PowerPoint, Canva, Google Slides), não refaça os slides: ela exporta o PDF, e você roda com `-Apresentacao <pdf>`.
+
+- **Leia cada página antes de escrever.** Um segmento por página, na ordem, com `titulo` (só para a nota) e `texto`. O comando conta as páginas e recusa a contagem diferente antes de gastar voz.
+- **Sem marcador de foco:** cada página fica inteira na tela durante a fala dela. Página cheia pede uma fala que conduza o olhar ("à direita", "o quadro verde").
+- Valem as outras regras: capa com até 30 palavras, teto do nível, nada de nome de cliente na fala. O PDF não sai do computador.
+
+## 3. Leia só o `resultado.txt` da pasta de saída
+
+A primeira linha é `RESULT: OK`, `PARCIAL` (o PDF saiu, o áudio não) ou `FALHOU`; as seguintes dizem onde está cada arquivo e o que deu errado. Não abra os logs se deu `OK`.
+
+Depois, sem esperar o pedido, mande o vídeo e o PDF da linha `Para a conversa:` para a conversa (no app do Claude, pela ferramenta `SendUserFile`, com `display: render`, para o vídeo tocar ali; sem ela, dê o caminho e peça dois cliques) e feche com os caminhos do PDF, do vídeo, do áudio e da nota.
+
+- `Video: nao gerado`, com `RESULT: OK`: o PDF e o áudio valem; mande os dois e diga o motivo.
+- Se o áudio misturou modelos de voz, o resultado avisa: diga isso à pessoa.
+
+## Os modelos de voz
+
+A cota grátis é por modelo e por dia (uns 10 pedidos em cada um, uns 40 somando os quatro: perto de 20 vídeos padrão por dia) e volta às 5h de Brasília (meia-noite do Pacífico). Quando um modelo esgota, o comando passa sozinho para o próximo:
+
+| Modelo | Observação |
+| --- | --- |
+| `gemini-3.8-flash-lite-tts` | O padrão dos exemplos |
+| `gemini-3.8-flash-tts` | Mesma geração: o timbre quase não muda |
+| `gemini-3.1-flash-tts-preview` | Geração anterior: o timbre muda um pouco |
+| `gemini-2.5-flash-preview-tts` | Idem |
+
+- Só é impedimento quando os quatro recusam: pare e pergunte (pode esperar a cota voltar ou entregar sem voz, se a pessoa pedir).
+- A lista mora em `Get-ModelosTtsReserva`, no `audio\GeminiAudio.psm1`. Para ver o que a chave enxerga, sem gastar cota: `conferir.ps1 -TestarChave`.
+
+## As peças
+
+| Peça | O que faz |
+| --- | --- |
+| `conferir.ps1` | Diagnóstico do computador e da chave; termina em `PRONTO` ou `FALTA: ...` |
+| `guardar-chave.ps1` | Abre a página da chave (`-AbrirPagina`) e uma janela onde a pessoa cola a chave, que não passa pelo chat |
+| `instalar.ps1` | Instala ou atualiza a skill no Claude Code e no Codex |
+| `PRIMEIRO-USO.md` e `primeiro-uso.roteiro.json` | O roteiro da primeira vez e o vídeo de boas-vindas |
+| `publicar.ps1` | O comando único: confere o roteiro e chama as outras peças |
+| `gerar_pdf.ps1`, `modelo.html` | O roteiro vira o PDF pelo Edge, sem abrir janela |
+| `audio\` | A voz do Gemini: gerar, conferir pela transcrição e converter para M4A |
+| `video\` | O vídeo, só com o Windows; a voz do MP4 é conferida contra o áudio |
+| `testar.ps1` | Confere o fluxo sem usar a API (uns 2 minutos) |
+
+## O que o computador precisa ter
+
+Windows 10 ou 11, PowerShell 7 (`pwsh`), o Edge (já vem no Windows), o Claude Code ou o Codex e uma conta Google para a chave grátis do Gemini. O `conferir.ps1` diz o que falta.
