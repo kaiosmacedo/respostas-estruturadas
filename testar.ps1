@@ -196,7 +196,8 @@ if ($LASTEXITCODE -eq 0) { throw 'Um padrao com mais de 380 palavras de fala dev
 $pac = if (Test-Path -LiteralPath (Join-Path $aqui 'pacote\instalar.ps1')) { Join-Path $aqui 'pacote' } else { $aqui }
 $cmd = [IO.File]::ReadAllBytes((Join-Path $pac 'INSTALAR.cmd'))
 $lf = @($cmd | Where-Object { $_ -eq 10 }).Count
-if (@($cmd | Where-Object { $_ -gt 127 }).Count -or $lf -eq 0 -or $lf -ne ([regex]::Matches([Text.Encoding]::ASCII.GetString($cmd), "`r`n")).Count) { throw 'O INSTALAR.cmd deveria ser ASCII com CRLF (o cmd tropeca em rotulo com so LF).' }
+if (@($cmd | Where-Object { $_ -gt 127 }).Count -or $lf -eq 0 -or $lf -ne ([regex]::Matches([Text.Encoding]::ASCII.GetString($cmd), "`r`n")).Count) { throw 'O INSTALAR.cmd deveria ser ASCII com CRLF .' }
+if (@([Text.Encoding]::ASCII.GetString($cmd) -split "`r?`n" | Where-Object { $_ -notmatch '^\s*rem\b' -and $_ -match '^\s*:|\bgoto\b|\bcall\s+:' }).Count) { throw 'O INSTALAR.cmd nao deveria ter rotulo nem goto: copiado com so LF (um agente que copia arquivo a arquivo), o cmd se perde neles.' }
 foreach ($s in 'instalar.ps1', 'conferir.ps1', 'guardar-chave.ps1') {
     $p = Join-Path $pac $s
     if (@([IO.File]::ReadAllBytes($p) | Where-Object { $_ -gt 127 }).Count) { throw "$s deveria ser ASCII: o Windows PowerShell 5.1 le arquivo sem BOM como ANSI." }
@@ -220,4 +221,4 @@ Remove-Item -LiteralPath $tmp -Recurse -Force
 & pwsh -NoProfile -File (Join-Path $aqui 'testar_origem_audio.ps1')
 if ($LASTEXITCODE -ne 0) { throw 'A validação da origem Gemini falhou.' }
 $extra = if ($feitos) { ', ' + ($feitos -join ', ') } else { '' }
-'OK: exemplo gerado (PDF e nota), 9 slides aceitos, slide com conteudo demais recusado, nivel alto (PDF, nota completa e estouro recusado), focos (marcadores, quadros, alvo errado e bloco nunca aceso recusados), video do exemplo (cortes na grade, barra de avanco), apresentacao pronta (pagina por segmento, contagem e foco recusados, video), tema inexistente recusado, bloco imagem (e arquivo inexistente recusado), um slide alto num roteiro padrao (e nivel errado recusado), capa longa e fala longa recusadas, instalador de dois cliques (ASCII e CRLF, abre no 5.1, recusa sem teclado), trecho mudo achado' + $extra + '.'
+'OK: exemplo gerado (PDF e nota), 9 slides aceitos, slide com conteudo demais recusado, nivel alto (PDF, nota completa e estouro recusado), focos (marcadores, quadros, alvo errado e bloco nunca aceso recusados), video do exemplo (cortes na grade, barra de avanco), apresentacao pronta (pagina por segmento, contagem e foco recusados, video), tema inexistente recusado, bloco imagem (e arquivo inexistente recusado), um slide alto num roteiro padrao (e nivel errado recusado), capa longa e fala longa recusadas, instalador de dois cliques (ASCII e CRLF, sem rotulo, abre no 5.1, recusa sem teclado), trecho mudo achado' + $extra + '.'
