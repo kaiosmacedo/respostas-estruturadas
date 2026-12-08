@@ -8,23 +8,19 @@ Uma skill para o **Claude Code** (e o Codex) que transforma uma resposta em **PD
 
 ## Como instalar
 
-**Com dois cliques, sem terminal:**
+No app do Claude, abra a aba **Code** e escreva:
 
-1. [Baixe o ZIP](https://github.com/kaiosmacedo/respostas-estruturadas/archive/refs/heads/main.zip) e descompacte: botão direito no arquivo → **Extrair tudo** → **Extrair**.
-2. Na pasta que abrir, entre em `respostas-estruturadas-main` e dê dois cliques em **`INSTALAR.cmd`**. Se o Windows perguntar, clique em **Executar**; no aviso azul ("O Windows protegeu o computador"), em **Mais informações** → **Executar assim mesmo**. O arquivo é um texto curto: dá para abrir no Bloco de Notas e ler antes. Se o computador da empresa bloquear de vez, use o caminho do Claude Code, abaixo.
-3. Responda na janela que abrir (Enter é sim). Ela instala a skill e, se faltar, o PowerShell 7 (pela Microsoft Store, sem administrador), abre a página da chave grátis do Gemini para você colar ali mesmo, confere tudo e faz o vídeo de boas-vindas.
+> Instala a skill respostas-estruturadas para mim: https://github.com/kaiosmacedo/respostas-estruturadas
 
-**Ou pelo Claude Code:** na aba **Code** do app do Claude (não no Chat nem no Cowork: lá o Claude não roda programas no seu computador), numa pasta qualquer, escreva:
+É só isso. O Claude pergunta uma vez se pode preparar tudo e faz o resto. Você só cria a chave grátis da voz na página do Google que ele abre e cola na janela que aparece (a chave não passa pelo chat). Em uns 5 minutos, você vê o vídeo de boas-vindas, em que a própria skill se explica.
 
-> Instala esta skill para mim e siga o PRIMEIRO-USO.md dela: https://github.com/kaiosmacedo/respostas-estruturadas
+Se o Claude responder que não consegue rodar comandos, você está no Chat: troque para a aba **Code** e mande a mesma frase.
 
 **Combina com o [painel-obsidian](https://github.com/kaiosmacedo/painel-obsidian):** com `-CopiarPara` apontando para o cofre, a nota de cada resumo fica no Obsidian ao lado do PDF, do áudio e do vídeo, e entra na Home e no calendário do painel como qualquer nota.
 
-Pelos dois caminhos, leva uns 10 minutos, e a chave não passa pelo chat. No fim, você vê o vídeo de boas-vindas, em que a própria skill se explica.
-
 ## Como pedir, depois de instalada
 
-Em qualquer conversa, sem instalar de novo:
+Em qualquer conversa da aba **Code**, sem instalar de novo:
 
 - "Me dá um output estruturado disso." O Claude já entende.
 - "Fechei a spec: me dá o checkpoint em output estruturado."
@@ -48,10 +44,14 @@ Em qualquer conversa, sem instalar de novo:
 
 | Arquivo | Para quê |
 | --- | --- |
-| `INSTALAR.cmd` | Instala com dois cliques: a skill, o PowerShell 7 se faltar, a chave e o vídeo de boas-vindas |
-| `PRIMEIRO-USO.md` | O roteiro que o Claude segue na primeira vez |
+| `INSTALAR.cmd` | Para quem não tem o Claude Code: faz a mesma instalação com dois cliques, numa janela |
+| `PRIMEIRO-USO.md` | O roteiro que o Claude segue na primeira vez: uma pergunta só, e ele prepara tudo |
 | `SKILL.md` | O que o Claude lê a cada pedido |
 | `instalar.ps1`, `conferir.ps1`, `guardar-chave.ps1` | Instalar, conferir o computador e guardar a chave |
 | `publicar.ps1` e as pastas `audio` e `video` | O motor: roteiro → PDF, voz, vídeo e nota |
 | `testar.ps1` | Confere o motor sem usar a API |
 | `VERSAO.txt` | A versão deste pacote |
+
+## Para o Claude que vai instalar
+
+Leia e siga o `PRIMEIRO-USO.md` deste pacote (no GitHub, ao lado deste README). Ele pede um "sim" à pessoa e prepara tudo em até três comandos. Se você não roda comandos neste computador (no Chat ou no Cowork), não baixe nem copie nada: peça à pessoa para mandar a mesma frase na aba **Code** do app.

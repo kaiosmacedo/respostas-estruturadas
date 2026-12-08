@@ -5,7 +5,11 @@
 #   e o registro de uso da cota do Gemini dela continua na nova.
 # - Desbloqueia os scripts (o Windows marca o que veio da internet, e o PowerShell recusaria rodar).
 # - Nao mexe em pasta que seja atalho (link) para outro lugar: e de outro kit, e o script para.
-# - Sem -Completo, so instala: quem conduz (o agente) segue o PRIMEIRO-USO.md, com o conferir.ps1 e o guardar-chave.ps1.
+# - Sem opcao, so instala.
+# - -Preparar e o do agente (PRIMEIRO-USO.md), sem perguntar nada: instala, poe o PowerShell 7 pela Microsoft Store se faltar,
+#   confere tudo (conferir.ps1 -TestarChave) e, se falta a chave, abre a pagina do Google e a janela onde a pessoa cola
+#   (guardar-chave.ps1 -AbrirPagina). A ultima linha e PRONTO (sai 0), CHAVE: ... (a janela espera a pessoa; sai 2) ou
+#   FALTA: ... (sai 1), e a linha PROXIMO: traz o comando seguinte.
 # - -Completo e o que o INSTALAR.cmd chama (dois cliques, sem terminal nem agente), numa janela em que a pessoa responde:
 #   instala a skill, o PowerShell 7 se faltar (pela Microsoft Store, sem administrador), pede a chave do Gemini ali mesmo,
 #   confere tudo e faz o video de boas-vindas. Pergunta antes de cada passo (Enter = sim). Sem teclado (num agente),
@@ -14,7 +18,8 @@ param(
     [string] $Destino = (Join-Path $HOME '.claude\skills'),
     [string] $DestinoCodex = (Join-Path $HOME '.codex\skills'),
     [switch] $SemCodex,
-    [switch] $Completo
+    [switch] $Completo,
+    [switch] $Preparar
 )
 $ErrorActionPreference = 'Stop'
 try { [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false } catch { }
@@ -90,6 +95,40 @@ foreach ($a in $alvos) {
 }
 
 $versao = if (Test-Path -LiteralPath (Join-Path $origem 'VERSAO.txt')) { (Get-Content -LiteralPath (Join-Path $origem 'VERSAO.txt') -Encoding utf8 | Select-Object -First 1) } else { 'sem VERSAO.txt' }
+if ($Preparar) {
+    "OK: $versao"
+    $feitos | ForEach-Object { "  $_" }
+    $inst = Join-Path $Destino $nome
+    $pwshExe = Achar-Pwsh
+    if (-not $pwshExe -and (Get-Command winget -ErrorAction SilentlyContinue)) {
+        'PowerShell 7: faltava; instalando pela Microsoft Store (sem administrador)...'
+        try { & winget install --id 9MZ1SNWT0N5D --source msstore --accept-package-agreements --accept-source-agreements | Out-Null; "  winget saiu com $LASTEXITCODE" } catch { "  winget: $($_.Exception.Message)" }
+        $pwshExe = Achar-Pwsh
+    }
+    if ($pwshExe) { "PWSH: $pwshExe" }
+    $conf = @(& (Join-Path $inst 'conferir.ps1') -TestarChave)
+    $conf | Where-Object { $_ -notmatch '^(PRONTO|FALTA:)' }
+    $fim = if ($conf.Count) { [string]$conf[-1] } else { 'FALTA: conferir' }
+    $faltas = @(if ($fim -match '^FALTA: (.+)$') { $Matches[1] -split ',\s*' })
+    $saida = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Respostas estruturadas\Boas-vindas'
+    $video = "& `"$pwshExe`" -NoProfile -ExecutionPolicy Bypass -File `"$inst\publicar.ps1`" -Roteiro `"$inst\primeiro-uso.roteiro.json`" -Saida `"$saida`" -Conversa `"<pasta desta conversa>`""
+    if ('chave' -in $faltas) {
+        # a chave falta ou o Google recusou: abre a pagina e a janela agora, e volta na hora (a pessoa cola com calma)
+        & (Join-Path $inst 'guardar-chave.ps1') -AbrirPagina
+        $resto = @($faltas | Where-Object { $_ -ne 'chave' })
+        if (-not $resto.Count) {
+            "PROXIMO: quando a pessoa disser que colou: powershell -NoProfile -ExecutionPolicy Bypass -File `"$inst\guardar-chave.ps1`" -Status -Esperar 60; com OK, o video: $video"
+            'CHAVE: a janela "Guardar a chave do Gemini" espera a pessoa colar a chave (a pagina do Google ja abriu).'
+            exit 2
+        }
+        "FALTA: $($resto -join ', ') (e a chave: a janela ja esta aberta)"
+        exit 1
+    }
+    if ($faltas.Count) { $fim; exit 1 }
+    "PROXIMO: o video de boas-vindas: $video"
+    'PRONTO'
+    exit 0
+}
 if (-not $Completo) {
     "OK: $versao"
     $feitos | ForEach-Object { "  $_" }

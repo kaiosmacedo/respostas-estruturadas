@@ -18,7 +18,7 @@ if ($PSVersionTable.PSVersion.Major -ge 7) { Ok "PowerShell $($PSVersionTable.PS
 elseif (Get-Command pwsh -ErrorAction SilentlyContinue) { Ok 'PowerShell 7 instalado (este diagnostico rodou no 5.1)' }
 elseif (Test-Path -LiteralPath (Join-Path $env:LOCALAPPDATA 'Microsoft\WindowsApps\pwsh.exe')) { Ok "PowerShell 7 instalado pela loja, fora do PATH deste processo: use $env:LOCALAPPDATA\Microsoft\WindowsApps\pwsh.exe" }
 elseif (Test-Path -LiteralPath (Join-Path $env:ProgramFiles 'PowerShell\7\pwsh.exe')) { Ok "PowerShell 7 instalado, fora do PATH deste processo: use $env:ProgramFiles\PowerShell\7\pwsh.exe" }
-else { Falta 'powershell7' 'PowerShell 7: nao instalado. O INSTALAR.cmd do pacote instala (dois cliques); ou, sem administrador: winget install --id 9MZ1SNWT0N5D --source msstore --accept-package-agreements. O pwsh funciona logo depois (se nao, pelo caminho %LOCALAPPDATA%\Microsoft\WindowsApps\pwsh.exe).' }
+else { Falta 'powershell7' 'PowerShell 7: nao instalado. O instalar.ps1 -Preparar instala; ou, sem administrador: winget install --id 9MZ1SNWT0N5D --source msstore --accept-package-agreements. O pwsh funciona logo depois (se nao, pelo caminho %LOCALAPPDATA%\Microsoft\WindowsApps\pwsh.exe).' }
 
 if (Get-Command powershell.exe -ErrorAction SilentlyContinue) { Ok 'Windows PowerShell 5.1 (monta o video)' }
 else { Falta 'powershell51' 'Windows PowerShell 5.1 (powershell.exe) nao encontrado: ele vem com o Windows e monta o video.' }
