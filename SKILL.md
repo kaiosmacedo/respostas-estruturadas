@@ -33,7 +33,7 @@ Se a última linha não for `PRONTO`, ou se a pessoa disser que acabou de instal
 | Nível | Quando | O que sai |
 | --- | --- | --- |
 | **Padrão** | O dia a dia: o checkpoint de uma spec, o fim de uma entrega, um ponto de decisão, um resumo falado | 5 a 7 slides com pontos e tabela, fala de 30 a 60 palavras por slide, **até 2 min** (380 palavras no total) |
-| **Alto** (`"nivel": "alto"`) | Quando vale enxergar muito melhor: números, gráficos, comparações, uma decisão grande ou uma pesquisa funda; ou a pessoa pede "completo", "profundo", "modo alto" | 9 a 12 slides no visual de deck de decisão: título que afirma a conclusão, números, gráficos, fonte no pé. Fala de 50 a 90 palavras por slide, **até 5 min** (900 palavras). Nota completa, com expansões e "Se perguntarem" |
+| **Alto** (`"nivel": "alto"`) | Quando vale enxergar muito melhor ou mostrar a alguém (a gestão, o time, quem decide): números, gráficos, comparações, uma decisão grande ou uma pesquisa funda; ou a pessoa pede "completo", "profundo", "modo alto" | 9 a 12 slides no visual de deck de decisão: título que afirma a conclusão, números, gráficos, fonte no pé. Fala de 50 a 90 palavras por slide, **até 5 min** (900 palavras). Nota completa, com expansões e "Se perguntarem" |
 
 - **Quem escolhe é você**, pelo sinal acima. Diga em uma linha qual nível usou e por quê. A pessoa troca com uma palavra ("modo alto", "só o resumo").
 - **Vídeo curto.** O comando recusa fala acima do teto. Para caber, corte slides e leve o detalhe para a nota, não para a fala.

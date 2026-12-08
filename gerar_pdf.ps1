@@ -220,20 +220,32 @@ $edge = @("${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe", "$en
 if (-not $edge) { throw 'Edge nao encontrado nesta maquina.' }
 if (Test-Path -LiteralPath $pdf) { Remove-Item -LiteralPath $pdf -Force }
 # Perfil descartavel: nao toca no Edge do usuario e nao depende de haver um aberto.
-$perfil = Join-Path ([IO.Path]::GetTempPath()) ('kit-edge-' + [guid]::NewGuid().ToString('N'))
-$argsEdge = @('--headless', '--disable-gpu', '--no-pdf-header-footer', "--user-data-dir=`"$perfil`"", "--print-to-pdf=`"$pdf`"", ([Uri]$htmlPath).AbsoluteUri)
-Start-Process -FilePath $edge -ArgumentList $argsEdge -WindowStyle Hidden
-# O msedge.exe lancado devolve o controle antes de o PDF existir (medido): espera o arquivo fechado, com teto.
-$fim = (Get-Date).AddSeconds(90); $pronto = $false
-while (-not $pronto -and (Get-Date) -lt $fim) {
-    Start-Sleep -Milliseconds 300
-    if ((Test-Path -LiteralPath $pdf) -and (Get-Item -LiteralPath $pdf).Length -gt 0) {
-        try { $fs = [IO.File]::Open($pdf, 'Open', 'Read', 'None'); $fs.Dispose(); $pronto = $true } catch { }
+# O Edge headless as vezes trava sem gerar nada (visto em 08/12/2026): fecha o que ficou preso e tenta de novo, uma vez.
+$pronto = $false
+for ($tentativa = 1; $tentativa -le 2 -and -not $pronto; $tentativa++) {
+    $perfil = Join-Path ([IO.Path]::GetTempPath()) ('kit-edge-' + [guid]::NewGuid().ToString('N'))
+    $argsEdge = @('--headless', '--disable-gpu', '--no-pdf-header-footer', "--user-data-dir=`"$perfil`"", "--print-to-pdf=`"$pdf`"", ([Uri]$htmlPath).AbsoluteUri)
+    Start-Process -FilePath $edge -ArgumentList $argsEdge -WindowStyle Hidden
+    # O msedge.exe lancado devolve o controle antes de o PDF existir (medido): espera o arquivo fechado, com teto.
+    $fim = (Get-Date).AddSeconds(60)
+    while (-not $pronto -and (Get-Date) -lt $fim) {
+        Start-Sleep -Milliseconds 300
+        if ((Test-Path -LiteralPath $pdf) -and (Get-Item -LiteralPath $pdf).Length -gt 0) {
+            try { $fs = [IO.File]::Open($pdf, 'Open', 'Read', 'None'); $fs.Dispose(); $pronto = $true } catch { }
+        }
     }
+    if (-not $pronto) {
+        # so os processos deste perfil descartavel: o Edge do usuario nao e tocado
+        Get-CimInstance Win32_Process -Filter "Name='msedge.exe'" -ErrorAction SilentlyContinue |
+            Where-Object { $_.CommandLine -and $_.CommandLine.Contains($perfil) } |
+            ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+        Start-Sleep -Milliseconds 500
+        if (Test-Path -LiteralPath $pdf) { Remove-Item -LiteralPath $pdf -Force -ErrorAction SilentlyContinue }
+    }
+    else { Start-Sleep -Milliseconds 500 }
+    Remove-Item -LiteralPath $perfil -Recurse -Force -ErrorAction SilentlyContinue
 }
-if (-not $pronto) { throw 'O Edge nao gerou o PDF em 90 s.' }
-Start-Sleep -Milliseconds 500
-Remove-Item -LiteralPath $perfil -Recurse -Force -ErrorAction SilentlyContinue
+if (-not $pronto) { throw 'O Edge nao gerou o PDF (duas tentativas de 60 s).' }
 
 $bytes = [IO.File]::ReadAllBytes($pdf)
 if ([Text.Encoding]::ASCII.GetString($bytes, 0, 5) -ne '%PDF-') { throw 'O arquivo gerado nao e um PDF.' }

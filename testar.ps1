@@ -208,6 +208,10 @@ foreach ($s in 'instalar.ps1', 'conferir.ps1', 'guardar-chave.ps1') {
 if ($LASTEXITCODE -ne 4 -or (Test-Path -LiteralPath (Join-Path $tmp 'nao-instala'))) { throw 'Sem teclado, o instalar.ps1 -Completo deveria recusar (saida 4) antes de instalar.' }
 '' | & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $pac 'guardar-chave.ps1') -Aqui | Out-Null
 if ($LASTEXITCODE -ne 4) { throw 'Sem teclado, o guardar-chave.ps1 -Aqui deveria recusar (saida 4), e nao ficar esperando uma chave.' }
+# A mensagem de quem nao roda comandos no Windows da pessoa e a mesma no README (o que o Claude le no GitHub) e no guia.
+$blocoChat = { param($arq) ([regex]::Match(([IO.File]::ReadAllText((Join-Path $pac $arq))).Replace("`r`n", "`n"), '(?s)```markdown\n\*\*Para instalar.*?```')).Value }
+$chatReadme = & $blocoChat 'README.md'
+if (-not $chatReadme -or $chatReadme -ne (& $blocoChat 'PRIMEIRO-USO.md')) { throw 'A mensagem "Para instalar, eu preciso estar na aba Code" deveria ser igual no README e no PRIMEIRO-USO.' }
 
 # Voz muda no video: 2 s zerados numa copia de um tom sao achados; a copia igual passa. (O video e recusado por isto.)
 Import-Module (Join-Path $aqui 'audio\GeminiAudio.psm1') -Force
@@ -221,4 +225,4 @@ Remove-Item -LiteralPath $tmp -Recurse -Force
 & pwsh -NoProfile -File (Join-Path $aqui 'testar_origem_audio.ps1')
 if ($LASTEXITCODE -ne 0) { throw 'A validação da origem Gemini falhou.' }
 $extra = if ($feitos) { ', ' + ($feitos -join ', ') } else { '' }
-'OK: exemplo gerado (PDF e nota), 9 slides aceitos, slide com conteudo demais recusado, nivel alto (PDF, nota completa e estouro recusado), focos (marcadores, quadros, alvo errado e bloco nunca aceso recusados), video do exemplo (cortes na grade, barra de avanco), apresentacao pronta (pagina por segmento, contagem e foco recusados, video), tema inexistente recusado, bloco imagem (e arquivo inexistente recusado), um slide alto num roteiro padrao (e nivel errado recusado), capa longa e fala longa recusadas, instalador de dois cliques (ASCII e CRLF, sem rotulo, abre no 5.1, recusa sem teclado), trecho mudo achado' + $extra + '.'
+'OK: exemplo gerado (PDF e nota), 9 slides aceitos, slide com conteudo demais recusado, nivel alto (PDF, nota completa e estouro recusado), focos (marcadores, quadros, alvo errado e bloco nunca aceso recusados), video do exemplo (cortes na grade, barra de avanco), apresentacao pronta (pagina por segmento, contagem e foco recusados, video), tema inexistente recusado, bloco imagem (e arquivo inexistente recusado), um slide alto num roteiro padrao (e nivel errado recusado), capa longa e fala longa recusadas, instalador de dois cliques (ASCII e CRLF, sem rotulo, abre no 5.1, recusa sem teclado), mensagem do Chat igual no README e no guia, trecho mudo achado' + $extra + '.'

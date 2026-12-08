@@ -12,7 +12,7 @@ No app do Claude, abra a aba **Code** e escreva:
 
 > Instala a skill respostas-estruturadas para mim: https://github.com/kaiosmacedo/respostas-estruturadas
 
-É só isso. O Claude pergunta uma vez se pode preparar tudo e faz o resto. Você só cria a chave grátis da voz na página do Google que ele abre e cola na janela que aparece (a chave não passa pelo chat). Em uns 5 minutos, você vê o vídeo de boas-vindas, em que a própria skill se explica.
+É só isso. O Claude pergunta uma vez se pode preparar tudo e faz o resto. Você só cria a chave grátis da voz na página do Google que ele abre e cola na janela que aparece (a chave não passa pelo chat). Em uns 5 minutos, na mesma conversa, você vê o vídeo de boas-vindas, em que a própria skill se explica, e já pode fazer o seu primeiro ali mesmo.
 
 Se o Claude responder que não consegue rodar comandos, você está no Chat: troque para a aba **Code** e mande a mesma frase.
 
@@ -26,13 +26,13 @@ Em qualquer conversa da aba **Code**, sem instalar de novo:
 - "Fechei a spec: me dá o checkpoint em output estruturado."
 - "Usa a skill de respostas estruturadas para resumir o que a gente fez hoje."
 - "Narra esta apresentação: `C:\...\deck.pdf`."
-- "Modo alto", quando vale ver melhor, com números e gráficos.
+- "Modo alto", quando vale ver melhor ou mostrar a alguém, com números e gráficos.
 - Ou chame pelo nome: `/respostas-estruturadas`.
 
 | Nível | Quando | Vídeo |
 | --- | --- | --- |
 | Padrão | O dia a dia: fechar, decidir, revisar | Até 2 min |
-| Alto | Ver muito melhor: números, gráficos, comparação | Até 5 min |
+| Alto | Ver muito melhor e mostrar a quem decide: números, gráficos, comparação | Até 5 min |
 
 ## Bom saber
 
@@ -54,4 +54,19 @@ Em qualquer conversa da aba **Code**, sem instalar de novo:
 
 ## Para o Claude que vai instalar
 
-Leia e siga o `PRIMEIRO-USO.md` deste pacote (no GitHub, ao lado deste README). Ele pede um "sim" à pessoa e prepara tudo em até três comandos. Se você não roda comandos neste computador (no Chat ou no Cowork), não baixe nem copie nada: peça à pessoa para mandar a mesma frase na aba **Code** do app.
+Se a pessoa mandou este link ou pediu para instalar esta skill:
+
+- **Você roda comandos no Windows dela** (a aba Code do app do Claude no computador dela, o Claude Code ou o Codex; o seu ambiente diz `win32`): antes da primeira resposta, leia o guia inteiro, [PRIMEIRO-USO.md](https://raw.githubusercontent.com/kaiosmacedo/respostas-estruturadas/main/PRIMEIRO-USO.md), e siga. A primeira mensagem tem modelo pronto lá: apresenta a skill em poucas linhas e pede um "sim" só. Tudo acontece na mesma conversa, até o primeiro uso.
+- **Você não roda comandos no Windows dela** (o Chat ou o Cowork do app, o site, o celular, uma sessão na nuvem ou um Linux): não baixe, não copie e não explique a skill. Mande só a mensagem abaixo, como texto normal (com o negrito e a lista, sem citação nem bloco de código), e pare.
+
+```markdown
+**Para instalar, eu preciso estar na aba Code do app, no seu computador.** Daqui eu não consigo rodar nada nele.
+
+1. Abra o **app do Claude** no computador (o programa, não o site) e clique em **Code**.
+2. Abra uma conversa nova e mande esta mensagem:
+   `Instala a skill respostas-estruturadas para mim: <o link ou o pedido que ela mandou>`
+
+Lá eu instalo tudo sozinho. Você só cria uma chave grátis do Google e cola numa janela.
+
+Ainda não tem o app? Baixe em claude.ai/download.
+```

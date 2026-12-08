@@ -109,7 +109,8 @@ if ($Preparar) {
     if ($pwshExe) { "PWSH: $pwshExe" }
     elseif (-not (Get-Command winget -ErrorAction SilentlyContinue)) { 'PowerShell 7: falta, e este Windows nao tem o winget para instalar sozinho (a pessoa pede a TI o "PowerShell 7").' }
     else { 'PowerShell 7: falta; o winget nao conseguiu instalar pela Microsoft Store (loja bloqueada?).' }
-    $conf = @(& (Join-Path $inst 'conferir.ps1') -TestarChave)
+    "SKILL: $inst\SKILL.md (o primeiro uso e nesta mesma conversa: leia e siga; a skill so entra na lista do / numa conversa nova)"
+    $conf =@(& (Join-Path $inst 'conferir.ps1') -TestarChave)
     $conf | Where-Object { $_ -notmatch '^(PRONTO|FALTA:)' }
     $fim = if ($conf.Count) { [string]$conf[-1] } else { 'FALTA: conferir' }
     $faltas = @(if ($fim -match '^FALTA: (.+)$') { $Matches[1] -split ',\s*' })
