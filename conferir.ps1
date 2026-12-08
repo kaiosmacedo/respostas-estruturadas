@@ -1,6 +1,6 @@
 # Confere se este computador esta pronto para a skill respostas-estruturadas. So le: nao instala nada e nunca mostra a chave.
 # Uso: pwsh -NoProfile -ExecutionPolicy Bypass -File conferir.ps1 [-TestarChave]
-#      (sem o PowerShell 7: powershell -NoProfile -ExecutionPolicy Bypass -File conferir.ps1, que diz o que falta)
+#      (sem o PowerShell 7: powershell -NoProfile -ExecutionPolicy Bypass -File conferir.ps1, que diz o que falta; o instalar.ps1 -Completo o chama assim)
 #   -TestarChave  pergunta ao Google se a chave vale e quais modelos de voz ela enxerga (nao gasta cota de voz).
 # A ultima linha e "PRONTO" ou "FALTA: <itens>", para quem conduz ler sem abrir mais nada.
 # Roda no PowerShell 7 e no Windows PowerShell 5.1: e o que diz que falta o 7.
@@ -16,7 +16,9 @@ else { Ok "Windows $([Environment]::OSVersion.Version)" }
 
 if ($PSVersionTable.PSVersion.Major -ge 7) { Ok "PowerShell $($PSVersionTable.PSVersion)" }
 elseif (Get-Command pwsh -ErrorAction SilentlyContinue) { Ok 'PowerShell 7 instalado (este diagnostico rodou no 5.1)' }
-else { Falta 'powershell7' 'PowerShell 7: nao instalado. Sem administrador, pela loja: winget install --id 9MZ1SNWT0N5D --source msstore --accept-package-agreements. Depois, feche e abra o app do Claude.' }
+elseif (Test-Path -LiteralPath (Join-Path $env:LOCALAPPDATA 'Microsoft\WindowsApps\pwsh.exe')) { Ok "PowerShell 7 instalado pela loja, fora do PATH deste processo: use $env:LOCALAPPDATA\Microsoft\WindowsApps\pwsh.exe" }
+elseif (Test-Path -LiteralPath (Join-Path $env:ProgramFiles 'PowerShell\7\pwsh.exe')) { Ok "PowerShell 7 instalado, fora do PATH deste processo: use $env:ProgramFiles\PowerShell\7\pwsh.exe" }
+else { Falta 'powershell7' 'PowerShell 7: nao instalado. O INSTALAR.cmd do pacote instala (dois cliques); ou, sem administrador: winget install --id 9MZ1SNWT0N5D --source msstore --accept-package-agreements. O pwsh funciona logo depois (se nao, pelo caminho %LOCALAPPDATA%\Microsoft\WindowsApps\pwsh.exe).' }
 
 if (Get-Command powershell.exe -ErrorAction SilentlyContinue) { Ok 'Windows PowerShell 5.1 (monta o video)' }
 else { Falta 'powershell51' 'Windows PowerShell 5.1 (powershell.exe) nao encontrado: ele vem com o Windows e monta o video.' }
@@ -30,7 +32,7 @@ foreach ($par in @(@('Claude Code', (Join-Path $HOME '.claude\skills\respostas-e
     if (Test-Path -LiteralPath (Join-Path $par[1] 'SKILL.md')) { $instalada += $par[0] }
 }
 if ($instalada) { Ok "Skill instalada no $($instalada -join ' e no ')" }
-else { Falta 'instalar' 'Skill ainda nao instalada: rode o instalar.ps1 do pacote.' }
+else { Falta 'instalar' 'Skill ainda nao instalada: de dois cliques no INSTALAR.cmd do pacote (ou rode o instalar.ps1).' }
 
 # A chave: so diz se existe e se vale. O valor nunca sai daqui. A do usuario vem antes (e a que o guardar-chave troca).
 $chave = [Environment]::GetEnvironmentVariable('GEMINI_API_KEY', 'User')

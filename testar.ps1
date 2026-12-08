@@ -191,6 +191,23 @@ $r | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath (Join-Path $tmp 'longo.
 & pwsh -NoProfile -File (Join-Path $aqui 'publicar.ps1') -Roteiro (Join-Path $tmp 'longo.json') -Saida (Join-Path $tmp 'longo') -SemAudio | Out-Null
 if ($LASTEXITCODE -eq 0) { throw 'Um padrao com mais de 380 palavras de fala deveria ser recusado.' }
 
+# O instalador de quem nao usa terminal: o INSTALAR.cmd vai em ASCII com CRLF, e os scripts que ele chama abrem no Windows
+# PowerShell 5.1 (o que vem no Windows: o 7 pode faltar). Sem teclado (num agente), o -Completo e o -Aqui recusam com 4.
+$pac = if (Test-Path -LiteralPath (Join-Path $aqui 'pacote\instalar.ps1')) { Join-Path $aqui 'pacote' } else { $aqui }
+$cmd = [IO.File]::ReadAllBytes((Join-Path $pac 'INSTALAR.cmd'))
+$lf = @($cmd | Where-Object { $_ -eq 10 }).Count
+if (@($cmd | Where-Object { $_ -gt 127 }).Count -or $lf -eq 0 -or $lf -ne ([regex]::Matches([Text.Encoding]::ASCII.GetString($cmd), "`r`n")).Count) { throw 'O INSTALAR.cmd deveria ser ASCII com CRLF (o cmd tropeca em rotulo com so LF).' }
+foreach ($s in 'instalar.ps1', 'conferir.ps1', 'guardar-chave.ps1') {
+    $p = Join-Path $pac $s
+    if (@([IO.File]::ReadAllBytes($p) | Where-Object { $_ -gt 127 }).Count) { throw "$s deveria ser ASCII: o Windows PowerShell 5.1 le arquivo sem BOM como ANSI." }
+    $e = & powershell.exe -NoProfile -Command "`$e = `$null; [void][System.Management.Automation.Language.Parser]::ParseFile('$($p.Replace("'", "''"))', [ref]`$null, [ref]`$e); `$e.Count"
+    if ("$e".Trim() -ne '0') { throw "$s nao abre no Windows PowerShell 5.1 ($e erros)." }
+}
+'' | & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $pac 'instalar.ps1') -Completo -Destino (Join-Path $tmp 'nao-instala') -SemCodex | Out-Null
+if ($LASTEXITCODE -ne 4 -or (Test-Path -LiteralPath (Join-Path $tmp 'nao-instala'))) { throw 'Sem teclado, o instalar.ps1 -Completo deveria recusar (saida 4) antes de instalar.' }
+'' | & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $pac 'guardar-chave.ps1') -Aqui | Out-Null
+if ($LASTEXITCODE -ne 4) { throw 'Sem teclado, o guardar-chave.ps1 -Aqui deveria recusar (saida 4), e nao ficar esperando uma chave.' }
+
 # Voz muda no video: 2 s zerados numa copia de um tom sao achados; a copia igual passa. (O video e recusado por isto.)
 Import-Module (Join-Path $aqui 'audio\GeminiAudio.psm1') -Force
 $tom = [byte[]]::new(8000 * 2 * 6); for ($j = 1; $j -lt $tom.Length; $j += 2) { $tom[$j] = if (($j -shr 5) % 2) { 0x20 } else { 0xE0 } }
@@ -203,4 +220,4 @@ Remove-Item -LiteralPath $tmp -Recurse -Force
 & pwsh -NoProfile -File (Join-Path $aqui 'testar_origem_audio.ps1')
 if ($LASTEXITCODE -ne 0) { throw 'A validação da origem Gemini falhou.' }
 $extra = if ($feitos) { ', ' + ($feitos -join ', ') } else { '' }
-'OK: exemplo gerado (PDF e nota), 9 slides aceitos, slide com conteudo demais recusado, nivel alto (PDF, nota completa e estouro recusado), focos (marcadores, quadros, alvo errado e bloco nunca aceso recusados), video do exemplo (cortes na grade, barra de avanco), apresentacao pronta (pagina por segmento, contagem e foco recusados, video), tema inexistente recusado, bloco imagem (e arquivo inexistente recusado), um slide alto num roteiro padrao (e nivel errado recusado), capa longa e fala longa recusadas, trecho mudo achado' + $extra + '.'
+'OK: exemplo gerado (PDF e nota), 9 slides aceitos, slide com conteudo demais recusado, nivel alto (PDF, nota completa e estouro recusado), focos (marcadores, quadros, alvo errado e bloco nunca aceso recusados), video do exemplo (cortes na grade, barra de avanco), apresentacao pronta (pagina por segmento, contagem e foco recusados, video), tema inexistente recusado, bloco imagem (e arquivo inexistente recusado), um slide alto num roteiro padrao (e nivel errado recusado), capa longa e fala longa recusadas, instalador de dois cliques (ASCII e CRLF, abre no 5.1, recusa sem teclado), trecho mudo achado' + $extra + '.'

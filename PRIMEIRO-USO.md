@@ -10,10 +10,12 @@ Leva de 10 a 15 minutos. **Nada é pago**, e vale dizer isso logo: a chave do Ge
 - **Uma fase por vez.** Antes de cada uma, diga em uma frase o que ela faz.
 - **Uma pergunta por vez**, sempre com a sua sugestão: "Eu sugiro X, porque Y. Pode ser?"
 - O que só lê (o diagnóstico), você roda direto. Instalar, abrir janela ou página e gerar o vídeo: diga antes o que vai acontecer e espere o "sim".
-- **O app pede licença a cada comando** (dependendo da configuração dela). Avise na Fase 1: os comandos desta skill são `pwsh`, `powershell` e o `Expand-Archive`, e ela pode permitir.
+- **Se você não consegue rodar comandos neste computador** (no Chat ou no Cowork do app, o Claude copia arquivos, mas não executa nada): **não peça para a pessoa copiar comandos para o PowerShell.** Deixe o pacote descompactado na pasta Downloads (ou diga onde baixar o ZIP) e peça só isto: abrir a pasta do pacote e dar dois cliques no `INSTALAR.cmd`. Ele faz tudo numa janela, perguntando antes de cada passo: instala a skill, o PowerShell 7 se faltar, pede a chave ali mesmo, confere e faz o vídeo de boas-vindas. Se o Windows perguntar, é **Executar**; no aviso azul ("O Windows protegeu o computador"), **Mais informações** → **Executar assim mesmo**. Avise também que a skill roda na aba **Code** do app (ou no Codex), não no Chat, e pare aqui.
+- **O app pede licença a cada comando** (dependendo da configuração dela). Avise na Fase 1: os comandos desta skill são `pwsh`, `powershell` e o `Expand-Archive`, e ela pode permitir. Se a pessoa preferir não aprovar comando por comando, o `INSTALAR.cmd` (dois cliques) faz a instalação inteira sozinho; depois, siga da Fase 4.
 - **A chave nunca passa pelo chat.** Não leia, não mostre nem imprima a variável `GEMINI_API_KEY` para "conferir": o único jeito de conferir é o `conferir.ps1 -TestarChave`. Se a pessoa colar a chave na conversa, diga, sem repetir a chave, para apagá-la no Google AI Studio (o ícone de lixeira ao lado dela) e criar outra; a nova vai pela janela.
 - Termos de uso e cliques nas páginas do Google são da pessoa: você mostra onde clicar, ela clica.
 - Se parar no meio, retome pelo diagnóstico (Fase 2): ele diz o que falta.
+- **Se a pessoa já rodou o `INSTALAR.cmd`**, comece pelo diagnóstico (Fase 2). Com `PRONTO`, o vídeo de boas-vindas já pode estar em `Documentos\Respostas estruturadas\Boas-vindas`: se estiver e ela já viu, vá à Fase 5; senão, à Fase 4.
 
 ## Fase 0. Apresentar
 
@@ -33,13 +35,14 @@ Expand-Archive -LiteralPath "<zip>" -DestinationPath "<Downloads>\respostas-estr
 
 Se a pessoa deu o link do GitHub, diga que vai baixar a skill de lá para a pasta Downloads e, com o "sim", baixe o ZIP do repositório (`<link>/archive/refs/heads/main.zip`, salvo como `respostas-estruturadas-main.zip` em Downloads) e descompacte como acima. Com o `git` instalado, um `git clone <link> "<Downloads>\respostas-estruturadas-pacote\respostas-estruturadas"` também serve.
 
-A pasta do pacote é a de dentro que tem este `PRIMEIRO-USO.md` (`respostas-estruturadas`; no ZIP do GitHub, `respostas-estruturadas-main`). Diga que vai copiar a skill para a pasta de skills do Claude Code (e do Codex, se houver) e rode:
+A pasta do pacote é a de dentro que tem este `PRIMEIRO-USO.md` (`respostas-estruturadas`; no ZIP do GitHub, `respostas-estruturadas-main`). Diga que vai copiar a skill para a pasta de skills do Claude Code (e do Codex, se houver) e rode, pelo PowerShell que vem no Windows (não precisa do 7):
 
 ```
-pwsh -NoProfile -ExecutionPolicy Bypass -File "<pasta do pacote>\instalar.ps1"
+powershell -NoProfile -ExecutionPolicy Bypass -File "<pasta do pacote>\instalar.ps1"
 ```
 
-- **Sem `pwsh`** (o comando não existe): falta o PowerShell 7. Rode o diagnóstico pelo PowerShell que vem no Windows, que diz o que falta: `powershell -NoProfile -ExecutionPolicy Bypass -File "<pasta do pacote>\conferir.ps1"`. Com o "sim", instale pela loja, que não pede administrador: `winget install --id 9MZ1SNWT0N5D --source msstore --accept-package-agreements`. Se o winget ou a loja forem bloqueados no computador da empresa, a pessoa pede à TI o "PowerShell 7". **Depois de instalar, o app precisa reabrir** para achar o `pwsh`: peça para ela fechar o app do Claude por inteiro, abrir de novo e escrever nesta conversa "continuar o primeiro uso". Aí, rode o instalar.
+- **Não rode o `instalar.ps1 -Completo` nem o `INSTALAR.cmd` daqui:** eles perguntam pelo teclado, e o `-Completo` recusa sem teclado (sai com 4).
+- **Veja se tem o PowerShell 7:** `Get-Command pwsh`. Sem ele, com o "sim", instale pela loja, que não pede administrador: `winget install --id 9MZ1SNWT0N5D --source msstore --accept-package-agreements --accept-source-agreements`. O `pwsh` costuma funcionar logo em seguida (a loja o põe em `%LOCALAPPDATA%\Microsoft\WindowsApps`, que já está no PATH). Se não achar, use o caminho completo, `"$env:LOCALAPPDATA\Microsoft\WindowsApps\pwsh.exe"`, no lugar de `pwsh` em todos os comandos desta conversa: não precisa reabrir o app. Se o winget ou a loja forem bloqueados no computador da empresa, a pessoa pede à TI o "PowerShell 7".
 - `FALHOU ... atalho`: já existe uma instalação ligada a outro kit nesta máquina. Não force: pergunte à pessoa.
 - Daqui em diante, use os scripts da **pasta instalada**, o caminho que o instalar mostra na linha `instalada em` (no Claude Code, `<pasta do usuário>\.claude\skills\respostas-estruturadas`).
 
@@ -122,4 +125,4 @@ Diga em poucas linhas:
 - **O esforço** (no Claude, escolhido junto com o modelo): médio basta no padrão; alto no modo alto e para narrar um deck com muitas telas. Ele muda o cuidado do roteiro, não a voz.
 - **De graça:** uns 40 pedidos de voz por dia (10 em cada um dos 4 modelos); um padrão gasta 1 ou 2, um alto de 4 a 6. A cota volta às 5h de Brasília.
 - **Onde ficam os arquivos:** `Documentos\Respostas estruturadas`, uma pasta por assunto. Quem usa o Obsidian pode mandar a nota e os arquivos para o cofre com `-CopiarPara`.
-- **Atualizar:** quando chegar uma versão nova, é só pedir para instalar de novo a partir do pacote novo; a anterior fica guardada.
+- **Atualizar:** quando chegar uma versão nova, dois cliques no `INSTALAR.cmd` do pacote novo (ou pedir para instalar de novo a partir dele); a anterior fica guardada, e a chave continua.

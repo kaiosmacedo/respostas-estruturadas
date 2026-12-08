@@ -4,19 +4,23 @@ Uma skill para o **Claude Code** (e o Codex) que transforma uma resposta em **PD
 
 - **Para quê:** o checkpoint de uma spec, o fim de uma entrega, uma decisão, um assunto para revisar ouvindo, um deck para narrar.
 - **Quanto custa:** **nada** além do Claude. A voz usa uma chave **grátis** do Google AI Studio, que qualquer conta Google (um Gmail) cria em um minuto. O plano grátis dá uns 40 pedidos de voz por dia (uns 10 em cada um dos 4 modelos), e um vídeo padrão gasta 1 ou 2: perto de 20 vídeos por dia.
-- **Onde roda:** Windows 10 ou 11. O PDF sai pelo Edge, e o vídeo, pelo próprio Windows.
+- **Onde roda:** Windows 10 ou 11, no **Claude Code** (a aba **Code** do app do Claude) ou no Codex. O PDF sai pelo Edge, e o vídeo, pelo próprio Windows. No Chat e no Cowork, o Claude não roda programas no seu computador, e a skill não funciona lá.
 
 ## Como instalar
 
-Abra o Claude Code (a aba **Code** do app do Claude, ou o `claude` no terminal), numa pasta qualquer, e escreva:
+**Com dois cliques, sem terminal:**
+
+1. [Baixe o ZIP](https://github.com/kaiosmacedo/respostas-estruturadas/archive/refs/heads/main.zip) e descompacte: botão direito no arquivo → **Extrair tudo** → **Extrair**.
+2. Na pasta que abrir, entre em `respostas-estruturadas-main` e dê dois cliques em **`INSTALAR.cmd`**. Se o Windows perguntar, clique em **Executar**; no aviso azul ("O Windows protegeu o computador"), em **Mais informações** → **Executar assim mesmo**. O arquivo é um texto curto: dá para abrir no Bloco de Notas e ler antes. Se o computador da empresa bloquear de vez, use o caminho do Claude Code, abaixo.
+3. Responda na janela que abrir (Enter é sim). Ela instala a skill e, se faltar, o PowerShell 7 (pela Microsoft Store, sem administrador), abre a página da chave grátis do Gemini para você colar ali mesmo, confere tudo e faz o vídeo de boas-vindas.
+
+**Ou pelo Claude Code:** na aba **Code** do app do Claude (não no Chat nem no Cowork: lá o Claude não roda programas no seu computador), numa pasta qualquer, escreva:
 
 > Instala esta skill para mim e siga o PRIMEIRO-USO.md dela: https://github.com/kaiosmacedo/respostas-estruturadas
 
-Sem o link, baixe o ZIP, descompacte e escreva: *"Instala a skill desta pasta e siga o PRIMEIRO-USO.md: C:\...\respostas-estruturadas"*.
-
 **Combina com o [painel-obsidian](https://github.com/kaiosmacedo/painel-obsidian):** com `-CopiarPara` apontando para o cofre, a nota de cada resumo fica no Obsidian ao lado do PDF, do áudio e do vídeo, e entra na Home e no calendário do painel como qualquer nota.
 
-O Claude conduz o resto: confere o computador, abre a página da chave do Google e uma janela para você colar a chave (ela não passa pelo chat), e faz com você o primeiro vídeo, em que a própria skill se explica. Leva de 10 a 15 minutos.
+Pelos dois caminhos, leva uns 10 minutos, e a chave não passa pelo chat. No fim, você vê o vídeo de boas-vindas, em que a própria skill se explica.
 
 ## Como pedir, depois de instalada
 
@@ -44,6 +48,7 @@ Em qualquer conversa, sem instalar de novo:
 
 | Arquivo | Para quê |
 | --- | --- |
+| `INSTALAR.cmd` | Instala com dois cliques: a skill, o PowerShell 7 se faltar, a chave e o vídeo de boas-vindas |
 | `PRIMEIRO-USO.md` | O roteiro que o Claude segue na primeira vez |
 | `SKILL.md` | O que o Claude lê a cada pedido |
 | `instalar.ps1`, `conferir.ps1`, `guardar-chave.ps1` | Instalar, conferir o computador e guardar a chave |

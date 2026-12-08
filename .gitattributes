@@ -1,0 +1,2 @@
+# O INSTALAR.cmd vai com CRLF, byte a byte (o cmd do Windows tropeca em rotulo com so LF), tambem no ZIP do GitHub.
+*.cmd -text

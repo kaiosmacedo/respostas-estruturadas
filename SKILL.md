@@ -127,7 +127,8 @@ A cota grátis é por modelo e por dia (uns 10 pedidos em cada um, uns 40 somand
 | --- | --- |
 | `conferir.ps1` | Diagnóstico do computador e da chave; termina em `PRONTO` ou `FALTA: ...` |
 | `guardar-chave.ps1` | Abre a página da chave (`-AbrirPagina`) e uma janela onde a pessoa cola a chave, que não passa pelo chat |
-| `instalar.ps1` | Instala ou atualiza a skill no Claude Code e no Codex |
+| `INSTALAR.cmd` | Dois cliques, sem agente: instala a skill, o PowerShell 7 se faltar, pede a chave na própria janela, confere e faz o vídeo de boas-vindas (chama o `instalar.ps1 -Completo`, que pergunta pelo teclado e recusa rodar num agente) |
+| `instalar.ps1` | Instala ou atualiza a skill no Claude Code e no Codex (roda no PowerShell que vem no Windows, sem o 7) |
 | `PRIMEIRO-USO.md` e `primeiro-uso.roteiro.json` | O roteiro da primeira vez e o vídeo de boas-vindas |
 | `publicar.ps1` | O comando único: confere o roteiro e chama as outras peças |
 | `gerar_pdf.ps1`, `modelo.html` | O roteiro vira o PDF pelo Edge, sem abrir janela |
@@ -137,4 +138,4 @@ A cota grátis é por modelo e por dia (uns 10 pedidos em cada um, uns 40 somand
 
 ## O que o computador precisa ter
 
-Windows 10 ou 11, PowerShell 7 (`pwsh`), o Edge (já vem no Windows), o Claude Code ou o Codex e uma conta Google para a chave grátis do Gemini. O `conferir.ps1` diz o que falta.
+Windows 10 ou 11, PowerShell 7 (`pwsh`; o `INSTALAR.cmd` instala pela Microsoft Store, sem administrador), o Edge (já vem no Windows), o Claude Code ou o Codex e uma conta Google para a chave grátis do Gemini. O `conferir.ps1` diz o que falta.
