@@ -212,6 +212,11 @@ if ($LASTEXITCODE -ne 4) { throw 'Sem teclado, o guardar-chave.ps1 -Aqui deveria
 $blocoChat = { param($arq) ([regex]::Match(([IO.File]::ReadAllText((Join-Path $pac $arq))).Replace("`r`n", "`n"), '(?s)```markdown\n\*\*Para instalar.*?```')).Value }
 $chatReadme = & $blocoChat 'README.md'
 if (-not $chatReadme -or $chatReadme -ne (& $blocoChat 'PRIMEIRO-USO.md')) { throw 'A mensagem "Para instalar, eu preciso estar na aba Code" deveria ser igual no README e no PRIMEIRO-USO.' }
+# A mensagem da chave sai do proprio guardar-chave (o -AbrirPagina imprime a mesma do -Mensagem), no 5.1, com os acentos:
+# assim nenhum agente abre a pagina e a janela sem explicar a pessoa o que fazer.
+$encAntes = [Console]::OutputEncoding; [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+try { $msgChave = (& powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $pac 'guardar-chave.ps1') -Mensagem) -join "`n" } finally { [Console]::OutputEncoding = $encAntes }
+if ($msgChave -notmatch '^MENSAGEM PARA A PESSOA' -or $msgChave -notmatch 'Create API key' -or $msgChave -notmatch 'FIM DA MENSAGEM$' -or -not $msgChave.Contains('Não precisa me avisar')) { throw 'O guardar-chave.ps1 -Mensagem deveria imprimir a mensagem do passo 3 do PRIMEIRO-USO, com os acentos.' }
 
 # Voz muda no video: 2 s zerados numa copia de um tom sao achados; a copia igual passa. (O video e recusado por isto.)
 Import-Module (Join-Path $aqui 'audio\GeminiAudio.psm1') -Force
@@ -225,4 +230,4 @@ Remove-Item -LiteralPath $tmp -Recurse -Force
 & pwsh -NoProfile -File (Join-Path $aqui 'testar_origem_audio.ps1')
 if ($LASTEXITCODE -ne 0) { throw 'A validação da origem Gemini falhou.' }
 $extra = if ($feitos) { ', ' + ($feitos -join ', ') } else { '' }
-'OK: exemplo gerado (PDF e nota), 9 slides aceitos, slide com conteudo demais recusado, nivel alto (PDF, nota completa e estouro recusado), focos (marcadores, quadros, alvo errado e bloco nunca aceso recusados), video do exemplo (cortes na grade, barra de avanco), apresentacao pronta (pagina por segmento, contagem e foco recusados, video), tema inexistente recusado, bloco imagem (e arquivo inexistente recusado), um slide alto num roteiro padrao (e nivel errado recusado), capa longa e fala longa recusadas, instalador de dois cliques (ASCII e CRLF, sem rotulo, abre no 5.1, recusa sem teclado), mensagem do Chat igual no README e no guia, trecho mudo achado' + $extra + '.'
+'OK: exemplo gerado (PDF e nota), 9 slides aceitos, slide com conteudo demais recusado, nivel alto (PDF, nota completa e estouro recusado), focos (marcadores, quadros, alvo errado e bloco nunca aceso recusados), video do exemplo (cortes na grade, barra de avanco), apresentacao pronta (pagina por segmento, contagem e foco recusados, video), tema inexistente recusado, bloco imagem (e arquivo inexistente recusado), um slide alto num roteiro padrao (e nivel errado recusado), capa longa e fala longa recusadas, instalador de dois cliques (ASCII e CRLF, sem rotulo, abre no 5.1, recusa sem teclado), mensagem do Chat igual no README e no guia, mensagem da chave impressa pelo script, trecho mudo achado' + $extra + '.'

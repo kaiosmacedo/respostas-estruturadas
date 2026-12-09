@@ -9,13 +9,13 @@ Você escreve um roteiro curto em JSON, roda **um comando** e lê **um arquivo**
 
 ## Primeira vez neste computador
 
-Antes do primeiro pedido, rode o diagnóstico (só lê; com `-TestarChave`, confere a chave com o Google sem gastar cota de voz):
+Antes do primeiro pedido, rode o diagnóstico (só lê; com `-TestarChave`, confere a chave com o Google sem gastar cota de voz). Se você acabou de instalar com o `instalar.ps1 -Preparar` e ele terminou em `PRONTO`, ou a espera da chave voltou `OK`, pule: já está conferido.
 
 ```
 pwsh -NoProfile -ExecutionPolicy Bypass -File "<pasta desta skill>\conferir.ps1" -TestarChave
 ```
 
-Se a última linha não for `PRONTO`, ou se a pessoa disser que acabou de instalar, **leia e siga o `PRIMEIRO-USO.md` desta pasta** antes de qualquer outra coisa: ele prepara a chave do Gemini e faz o primeiro vídeo junto com ela.
+Se a última linha não for `PRONTO`, ou se a pessoa disser que acabou de instalar, **leia e siga o `PRIMEIRO-USO.md` desta pasta** antes de qualquer outra coisa: ele prepara a chave do Gemini e faz o primeiro vídeo junto com ela. Se ela já pediu uma tarefa, siga lá o caminho curto ("Quando a pessoa já tem uma tarefa"): a chave, com a mensagem que explica o que ela faz, e depois a tarefa, sem o vídeo de boas-vindas.
 
 ## A voz: só pelo Gemini
 
@@ -85,6 +85,8 @@ A espinha de um alto bom: capa curta → o caminho (agenda com um foco por item)
 pwsh -NoProfile -ExecutionPolicy Bypass -File "<pasta desta skill>\publicar.ps1" -Roteiro <roteiro.json> -Saida <pasta> [-Apresentacao <pdf pronto>] [-CopiarPara <pasta>] [-Conversa <pasta da conversa>] [-SemAudio]
 ```
 
+Se o `pwsh` não for achado logo depois de instalado pela Microsoft Store, use o caminho inteiro: o da linha `PWSH:` do instalador, em geral `%LOCALAPPDATA%\Microsoft\WindowsApps\pwsh.exe`.
+
 - `-Saida`: a pasta da entrega (a do roteiro serve).
 - `-CopiarPara`: leva o PDF, o áudio, o vídeo e a nota para outra pasta, como a de um cofre do Obsidian.
 - `-Conversa`: a pasta em que a conversa do Claude Code está aberta. O comando copia o vídeo e o PDF para `.claude\video` dela, porque o app só toca na conversa o vídeo que está dentro da pasta dela.
@@ -96,7 +98,7 @@ Quando a pessoa já tem o deck (PowerPoint, Canva, Google Slides), não refaça 
 
 - **Leia cada página antes de escrever.** Um segmento por página, na ordem, com `titulo` (só para a nota) e `texto`. O comando conta as páginas e recusa a contagem diferente antes de gastar voz.
 - **Sem marcador de foco:** cada página fica inteira na tela durante a fala dela. Página cheia pede uma fala que conduza o olhar ("à direita", "o quadro verde").
-- Valem as outras regras: capa com até 30 palavras, teto do nível, nada de nome de cliente na fala. O PDF não sai do computador.
+- Valem as outras regras: capa com até 30 palavras, teto do nível, nada de nome de cliente, valores ou dado pessoal na fala. O PDF não sai do computador, mas a fala vai para o Google: ao refazer a narração de um vídeo que já existe, parta da fala antiga sem esses dados (a tela mostra os números; a fala aponta para eles).
 
 ## 3. Leia só o `resultado.txt` da pasta de saída
 

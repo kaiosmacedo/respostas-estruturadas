@@ -6,8 +6,9 @@
 #   pwsh -NoProfile -ExecutionPolicy Bypass -File guardar-chave.ps1 -Status [-Esperar <s>]   le o resultado (espera ate <s> segundos, no maximo 540)
 #   -Janela  (interno) e a propria janela que pede a chave.
 #   -Aqui [-AbrirPagina]  pede a chave nesta mesma janela (o instalar.ps1 -Completo, do INSTALAR.cmd); sai 0 se guardou ou manteve.
+#   -Mensagem  so imprime a MENSAGEM PARA A PESSOA (a mesma que o -AbrirPagina imprime), sem abrir nada.
 # O comando nao fica esperando a pessoa: os comandos do agente caem em 2 a 10 minutos. Por isso abrir e ler sao dois passos.
-param([switch] $AbrirPagina, [switch] $Status, [int] $Esperar = 0, [switch] $Janela, [switch] $Aqui)
+param([switch] $AbrirPagina, [switch] $Status, [int] $Esperar = 0, [switch] $Janela, [switch] $Aqui, [switch] $Mensagem)
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
 $pagina = 'https://aistudio.google.com/apikey'
@@ -26,6 +27,31 @@ function Testar-Chave([string] $k) {
         return [pscustomobject]@{ estado = 'sem-rede'; tts = 0; erro = "sem resposta do Google: $($_.Exception.Message)" }
     }
 }
+
+# O que a pessoa precisa ler quando a pagina e a janela abrem: o bloco do passo 3 do PRIMEIRO-USO.md (UTF-8), ao lado.
+# Sai do proprio script para que nenhum agente abra a janela sem explicar, mesmo sem ter lido o guia (visto em 09/12/2026:
+# um pedido no meio de outra conversa abriu o navegador e a janela, e a pessoa nao soube o que fazer).
+function Mensagem-Chave {
+    $texto = ''
+    $guia = Join-Path $PSScriptRoot 'PRIMEIRO-USO.md'
+    if (Test-Path -LiteralPath $guia) {
+        $t = [IO.File]::ReadAllText($guia, [Text.Encoding]::UTF8).Replace("`r`n", "`n")
+        $i = $t.IndexOf('## Passo 3')
+        if ($i -ge 0) {
+            $m = [regex]::Match($t.Substring($i), '(?s)```markdown\n(.*?)\n```')
+            if ($m.Success) { $texto = $m.Groups[1].Value }
+        }
+    }
+    if (-not $texto) {
+        $texto = "**Falta so a chave da voz.** Abri a pagina do Google AI Studio e uma janela chamada **Guardar a chave do Gemini** (se ela nao aparecer, esta na barra de tarefas).`n`n" +
+            "1. Entre com uma conta Google (um Gmail serve).`n2. Clique em **Create API key**.`n3. Copie a chave (comeca com AIza).`n" +
+            "4. Cole na janela com **Ctrl+V** e aperte **Enter**.`n`nNao precisa me avisar: assim que voce colar, eu sigo sozinho."
+    }
+    'MENSAGEM PARA A PESSOA (mande agora, como texto normal, antes de esperar a chave: sem ela, a pessoa ve o navegador e a janela abrirem e nao sabe o que fazer):'
+    $texto -split "`n"
+    'FIM DA MENSAGEM'
+}
+if ($Mensagem) { Mensagem-Chave; exit 0 }
 
 function Pedir-Chave {
     Write-Host ''
@@ -115,7 +141,7 @@ if ($Status) {
 
 # ---- abrir: a pagina (se pedido) e a janela; volta na hora
 if ($env:OS -ne 'Windows_NT') { 'FALHOU: a skill so roda no Windows.'; exit 1 }
-if (Janela-Aberta) { 'JA ABERTA: a janela "Guardar a chave do Gemini" ja esta aberta (veja a barra de tarefas). Use -Status para ler o resultado.'; exit 2 }
+if (Janela-Aberta) { 'JA ABERTA: a janela "Guardar a chave do Gemini" ja esta aberta (veja a barra de tarefas). Use -Status para ler o resultado.'; Mensagem-Chave; exit 2 }
 Remove-Item -LiteralPath $arqStatus, $arqPid -Force -ErrorAction SilentlyContinue
 if ($AbrirPagina) { Start-Process $pagina; "Abri a pagina do Google AI Studio no navegador: $pagina" }
 $pwsh = (Get-Process -Id $PID).Path
@@ -131,4 +157,5 @@ catch {
     exit 1
 }
 'ABERTA: uma janela do PowerShell chamada "Guardar a chave do Gemini" espera a pessoa colar a chave (se nao aparecer na frente, esta na barra de tarefas).'
+Mensagem-Chave
 "Ja, em segundo plano, rode: $exe -NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -Status -Esperar 540 (volta assim que a pessoa colar; ela nao precisa avisar)"

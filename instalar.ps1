@@ -117,21 +117,22 @@ if ($Preparar) {
     $saida = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Respostas estruturadas\Boas-vindas'
     $comConversa = ''
     if ($Conversa) { $comConversa = ' -Conversa "' + $Conversa + '"' }
+    $semVideo = 'se a pessoa pediu a skill para uma tarefa, faca a tarefa pelo SKILL.md, nesta conversa, sem o video'
     $video = "& `"$pwshExe`" -NoProfile -ExecutionPolicy Bypass -File `"$inst\publicar.ps1`" -Roteiro `"$inst\primeiro-uso.roteiro.json`" -Saida `"$saida`"$comConversa"
     if ('chave' -in $faltas) {
         # a chave falta ou o Google recusou: abre a pagina e a janela agora, e volta na hora (a pessoa cola com calma)
         & (Join-Path $inst 'guardar-chave.ps1') -AbrirPagina
         $resto = @($faltas | Where-Object { $_ -ne 'chave' })
         if (-not $resto.Count) {
-            "PROXIMO: ja, em segundo plano: powershell -NoProfile -ExecutionPolicy Bypass -File `"$inst\guardar-chave.ps1`" -Status -Esperar 540 (volta assim que a pessoa colar); com OK, o video: $video"
-            'CHAVE: a janela "Guardar a chave do Gemini" espera a pessoa colar a chave (a pagina do Google ja abriu).'
+            "PROXIMO: depois de mandar a MENSAGEM PARA A PESSOA, ja, em segundo plano: powershell -NoProfile -ExecutionPolicy Bypass -File `"$inst\guardar-chave.ps1`" -Status -Esperar 540 (volta assim que a pessoa colar); com OK: $semVideo; se nao, o video de boas-vindas: $video"
+            'CHAVE: a pagina do Google e a janela "Guardar a chave do Gemini" abriram. Mande AGORA a MENSAGEM PARA A PESSOA acima, antes de esperar: ela precisa saber o que fazer.'
             exit 2
         }
-        "FALTA: $($resto -join ', ') (e a chave: a janela ja esta aberta)"
+        "FALTA: $($resto -join ', ') (e a chave: a janela ja esta aberta; mande a MENSAGEM PARA A PESSOA acima)"
         exit 1
     }
     if ($faltas.Count) { $fim; exit 1 }
-    "PROXIMO: o video de boas-vindas: $video"
+    "PROXIMO: $semVideo; se nao, o video de boas-vindas: $video"
     'PRONTO'
     exit 0
 }

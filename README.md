@@ -14,6 +14,8 @@ No app do Claude, abra a aba **Code** e escreva:
 
 É só isso. O Claude pergunta uma vez se pode preparar tudo e faz o resto. Você só cria a chave grátis da voz na página do Google que ele abre e cola na janela que aparece (a chave não passa pelo chat). Em uns 5 minutos, na mesma conversa, você vê o vídeo de boas-vindas, em que a própria skill se explica, e já pode fazer o seu primeiro ali mesmo.
 
+**No meio de um trabalho também funciona.** Numa conversa da aba Code em que você já está, escreva, por exemplo: "Instala a skill respostas-estruturadas (https://github.com/kaiosmacedo/respostas-estruturadas) e usa para refazer a narração deste vídeo." O Claude instala, mostra o passo a passo da chave, se ela faltar, e faz o que você pediu, sem o vídeo de boas-vindas.
+
 Se o Claude responder que não consegue rodar comandos, você está no Chat: troque para a aba **Code** e mande a mesma frase.
 
 **Combina com o [painel-obsidian](https://github.com/kaiosmacedo/painel-obsidian):** com `-CopiarPara` apontando para o cofre, a nota de cada resumo fica no Obsidian ao lado do PDF, do áudio e do vídeo, e entra na Home e no calendário do painel como qualquer nota.
@@ -38,7 +40,7 @@ Em qualquer conversa da aba **Code**, sem instalar de novo:
 
 - **A chave é sua e fica no seu computador**, na variável `GEMINI_API_KEY`. Nunca cole a chave no chat.
 - **A cota grátis** volta todo dia às 5h (horário de Brasília). Quando um modelo esgota, a skill passa sozinha para o próximo.
-- A voz é a única parte que sai do computador: o PDF, os slides e o vídeo são montados nele.
+- Só o texto da fala sai do computador, para o Google gerar a voz: o PDF, os slides e o vídeo são montados nele. Por isso, nada de nome de cliente, valores ou dado pessoal na fala; a tela mostra, a fala aponta.
 
 ## O que vem no pacote
 
@@ -56,7 +58,7 @@ Em qualquer conversa da aba **Code**, sem instalar de novo:
 
 Se a pessoa mandou este link ou pediu para instalar esta skill:
 
-- **Você roda comandos no Windows dela** (a aba Code do app do Claude no computador dela, o Claude Code ou o Codex; o seu ambiente diz `win32`): antes da primeira resposta, leia o guia inteiro, [PRIMEIRO-USO.md](https://raw.githubusercontent.com/kaiosmacedo/respostas-estruturadas/main/PRIMEIRO-USO.md), e siga. A primeira mensagem tem modelo pronto lá: apresenta a skill em poucas linhas e pede um "sim" só. Tudo acontece na mesma conversa, até o primeiro uso.
+- **Você roda comandos no Windows dela** (a aba Code do app do Claude no computador dela, o Claude Code ou o Codex; o seu ambiente diz `win32`): antes da primeira resposta, leia o guia inteiro, [PRIMEIRO-USO.md](https://raw.githubusercontent.com/kaiosmacedo/respostas-estruturadas/main/PRIMEIRO-USO.md), e siga. A primeira mensagem tem modelo pronto lá: apresenta a skill em poucas linhas e pede um "sim" só. Tudo acontece na mesma conversa, até o primeiro uso. Se o pedido veio no meio de outro trabalho, com uma tarefa ("baixa essa skill e usa para..."), o guia tem um caminho curto: sem a pergunta e sem o vídeo de boas-vindas, mas com a mensagem da chave, que nunca fica de fora.
 - **Você não roda comandos no Windows dela** (o Chat ou o Cowork do app, o site, o celular, uma sessão na nuvem ou um Linux): não baixe, não copie e não explique a skill. Mande só a mensagem abaixo, como texto normal (com o negrito e a lista, sem citação nem bloco de código), e pare.
 
 ```markdown

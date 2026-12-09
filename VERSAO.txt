@@ -1,2 +1,2 @@
-respostas-estruturadas 0.38.1 (versao publica)
-Gerado em 2026-12-08 15:27 a partir do commit 2cd2d26
+respostas-estruturadas 0.41.0 (versao publica)
+Gerado em 2026-12-09 13:35 a partir do commit 136ee20
