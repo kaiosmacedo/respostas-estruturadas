@@ -29,12 +29,15 @@ Em qualquer conversa da aba **Code**, sem instalar de novo:
 - "Usa a skill de respostas estruturadas para resumir o que a gente fez hoje."
 - "Narra esta apresentação: `C:\...\deck.pdf`."
 - "Modo alto", quando vale ver melhor ou mostrar a alguém, com números e gráficos.
+- "Me ensina isso" ou "modo estudo", quando você quer aprender um assunto novo a fundo.
+- "Me dá as decisões, uma por tela", quando o trabalho parou esperando você decidir.
 - Ou chame pelo nome: `/respostas-estruturadas`.
 
 | Nível | Quando | Vídeo |
 | --- | --- | --- |
 | Padrão | O dia a dia: fechar, decidir, revisar | Até 2 min |
 | Alto | Ver muito melhor e mostrar a quem decide: números, gráficos, comparação | Até 5 min |
+| Estudo | Aprender um assunto novo: uma trilha de 3 a 5 módulos, com os nomes antes do vídeo, um teste no fim e três datas de revisão | Até 6 min por módulo |
 
 ## Bom saber
 

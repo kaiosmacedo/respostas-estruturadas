@@ -78,6 +78,7 @@ O vídeo destaca o bloco de que a fala trata, com marcadores `{alvo}` no começo
 Copie `exemplo-alto.roteiro.json`, que usa todos os blocos. No topo: `nivel: "alto"`, `resumo` (a conclusão em uma frase), `estado`, `publico` e `apoio` (links). Em cada slide, além dos blocos do padrão: `secao` (etiqueta em cima do título), `numeros` (`[{valor, texto, cor}]`), `painel` (`{titulo, pontos}`), `grafico` (`{titulo, itens: [{rotulo, valor, texto, cor}], legenda, horizontal}`), `passos`, `cartoes`, `chamada` (`{rotulo, titulo, texto, decidir}`), `caixa`, `imagem` (`{arquivo, legenda}`, caminho absoluto; a imagem não vai ao Google), `direita` (os mesmos blocos na coluna da direita), `fonte`, `fala`, `expansoes` e `perguntas` (`[{p, r}]`). Cores: `laranja`, `laranja-claro`, `azul`, `azul-claro`, `verde`, `vermelho`, `cinza`, `roxo` ou `#rrggbb`.
 
 A espinha de um alto bom: capa curta → o caminho (agenda com um foco por item) → em uma página (números e a proposta) → um slide por achado, com número e fonte → o plano → para decidir (tabela com a recomendação) → onde está tudo.
+
 ### Continuação: uma decisão por tela
 
 Para quando o trabalho parou em duas ou mais decisões de quem decide, e a pessoa vai responder por escrito ("1A, 2B"). Não é um nível: é uma ordem de telas, no padrão (até 3 decisões) ou no alto (4 ou 5 decisões, ou decisões com dúvidas). Copie `exemplo-continuacao.roteiro.json`.
@@ -89,6 +90,19 @@ A ordem: a capa (o resultado, em uma frase) → o caminho → o que entrou (o qu
 - **Mais na tela, o principal na voz:** a fala de cada opção diz só o principal, com o foco `{tabela.N}` na linha inteira; a fala da tela de decisão fica entre 65 e 95 palavras e abre pelo caso (`{caixa}`).
 - **No padrão:** cada tela de decisão e de dúvida leva `"nivel": "alto"` no segmento; sem isso, a `secao` e a `caixa` não aparecem no slide, e o comando recusa. O teto de palavras continua o do padrão.
 - **Para caber:** três opções, título em uma linha. Confira com `-SemAudio` antes da voz. Três dúvidas e cinco decisões dão 12 telas e quase 900 palavras, o teto do alto.
+
+### Estudo: aprender um assunto novo
+
+Para quando a pessoa quer **aprender**, e não decidir: chegou numa área nova e quer entender o assunto a fundo antes de entregar ou de conversar com quem sabe. O material é dela; o que vai para quem decide continua no padrão ou no alto. Copie `exemplo-estudo.roteiro.json`.
+
+- **Uma trilha de 3 a 5 módulos, e não um vídeo longo.** Cada módulo é um roteiro com `"nivel": "estudo"`, no visual do alto, com 10 a 14 slides e até 6 min (1.000 palavras; o comando recusa mais). A atenção em vídeo cai depois de 6 min (Guo, Kim e Rubin, 2014). A ordem da trilha: os nomes e o mapa → as peças, uma a uma → o mecanismo (como funciona e por quê) → o caso real e a conversa.
+- **No topo do roteiro:** `trilha` (o `titulo` de cada módulo começa por ela, como `"Estudo X - 2 de 4 - As pecas"`, sem acento, porque vira nome de arquivo), `modulo` (`"2 de 4"`) e `glossario` (`[{termo, definicao}]`, obrigatório, de 6 a 12 nomes). A nota abre com os nomes, antes do vídeo: saber os nomes antes da explicação ajuda a entender (Mayer).
+- **A espinha do módulo:** capa curta → **Lembra?** (do segundo módulo em diante: duas perguntas do anterior; a fala pede para pausar e depois responde) → o caminho → um slide por ideia (o que é, um exemplo do dia a dia, por que é assim e onde aparece) → **Teste-se** (três perguntas; a fala pede para pausar e responder em voz alta) → em uma frase.
+- **As `perguntas` viram o Teste-se da nota:** juntas no fim, com a resposta recolhida e o slide citado (ao menos uma por módulo; o comando recusa sem nenhuma). A nota fecha com a revisão em três datas (1, 3 e 7 dias depois). Testar-se e espaçar a revisão fixam mais do que reler e grifar (Dunlosky e outros, 2013).
+- **Fato e leitura separados:** o que vem da fonte (lei, norma, documentação) leva a `fonte` no pé do slide; o que é leitura sua diz "pelo que entendemos". Antes da voz, confira cada adjetivo, data e número da fala contra a fonte: escrevendo para ensinar, sai fácil um "o mais comum" que a fonte não diz.
+- **A nota da trilha:** além das notas dos módulos, uma nota que amarra a trilha, com o objetivo, o plano (que módulo em que dia e quando refazer os testes), os links dos módulos, uma cola de uma página e as fontes.
+- **Com `-Conversa`,** gerar um módulo não apaga os vídeos dos outros da mesma trilha: mande cada um quando sair.
+- **A medida:** de 760 a 845 palavras deram módulos de 4min26 a 5min10, com uns 2 pedidos de voz cada; uma trilha de 4 módulos gasta uns 8.
 
 
 ## 2. Rode um comando, em segundo plano

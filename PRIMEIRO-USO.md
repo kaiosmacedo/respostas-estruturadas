@@ -193,7 +193,7 @@ Depois do primeiro dela, quando ela estiver satisfeita, ou logo que ela disser q
 Para atualizar, é só me mandar o pedido de instalação de novo, com o link ou o ZIP novo: a chave continua.
 ```
 
-Só se ela perguntar, explique o resto: os dois níveis (padrão, até 2 min, o do dia a dia; alto, até 5 min); o esforço do Claude (médio basta no padrão; alto no modo alto e para narrar um deck com muitas telas; ele muda o cuidado do roteiro, não a voz); a cota em detalhe (uns 40 pedidos de voz por dia, 10 em cada um dos 4 modelos; um padrão gasta 1 ou 2, um alto de 4 a 6); `/respostas-estruturadas` (no Codex, `$respostas-estruturadas`); e, para quem usa o Obsidian, o `-CopiarPara`.
+Só se ela perguntar, explique o resto: os níveis (padrão, até 2 min, o do dia a dia; alto, até 5 min; estudo, uma trilha de módulos de até 6 min para aprender um assunto novo, com "me ensina isso") e o modo continuação (uma decisão por tela, quando o trabalho parou esperando a pessoa decidir); o esforço do Claude (médio basta no padrão; alto no modo alto e para narrar um deck com muitas telas; ele muda o cuidado do roteiro, não a voz); a cota em detalhe (uns 40 pedidos de voz por dia, 10 em cada um dos 4 modelos; um padrão gasta 1 ou 2, um alto de 4 a 6); `/respostas-estruturadas` (no Codex, `$respostas-estruturadas`); e, para quem usa o Obsidian, o `-CopiarPara`.
 
 ## Sem o Claude Code
 
