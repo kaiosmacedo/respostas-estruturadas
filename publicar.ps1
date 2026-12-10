@@ -76,6 +76,7 @@ try {
             if (-not $s.tabela) { $erros += "slide ${n}: tela de decisao sem `"tabela`" (Opcao, O que voce ganha, O que custa)" }
             if ([string]$s.destaque -notmatch 'Responda') { $erros += "slide ${n}: o `"destaque`" da tela de decisao traz a recomendacao e a resposta pronta: `"Recomendo X. Responda: NA, NB ou NC.`"" }
         }
+        if (-not $alto -and $s.nivel -ne 'alto' -and [string]$s.secao -match '^\s*(Decis.o\s+\d|Suas d.vidas)') { $erros += "slide ${n}: no nivel padrao, a tela de decisao e a de duvida levam `"nivel`": `"alto`" no segmento. Sem isso, a secao e a caixa nao aparecem no slide" }
         if ([string]$s.secao -match '^\s*Suas d.vidas' -and -not $s.caixa) { $erros += "slide ${n}: tela de duvida sem `"caixa`". Ela abre com `"Sua pergunta.`": a pergunta entre aspas, com as palavras de quem perguntou" }
         $s | Add-Member -NotePropertyName slide -NotePropertyValue $n -Force
         if ($s.texto) {

@@ -42,7 +42,8 @@ if ($LASTEXITCODE -ne 0) { throw "O exemplo do modo continuacao deveria passar. 
 $casosCont = @(
     @{ n = 'sem-caso'; f = { param($x) $x.segmentos[6].PSObject.Properties.Remove('caixa') }; m = 'Do que se trata' },
     @{ n = 'sem-responda'; f = { param($x) $x.segmentos[6].destaque = 'Recomendo A.' }; m = 'Responda' },
-    @{ n = 'duvida-sem-pergunta'; f = { param($x) $x.segmentos[4].PSObject.Properties.Remove('caixa') }; m = 'Sua pergunta' }
+    @{ n = 'duvida-sem-pergunta'; f = { param($x) $x.segmentos[4].PSObject.Properties.Remove('caixa') }; m = 'Sua pergunta' },
+    @{ n = 'padrao-sem-alto'; f = { param($x) $x.nivel = 'padrao' }; m = 'no segmento' }   # no padrao, a caixa so aparece com "nivel": "alto" no slide
 )
 foreach ($caso in $casosCont) {
     $r = Get-Content -LiteralPath (Join-Path $aqui 'exemplo-continuacao.roteiro.json') -Raw -Encoding utf8 | ConvertFrom-Json
@@ -266,4 +267,4 @@ Remove-Item -LiteralPath $tmp -Recurse -Force
 & pwsh -NoProfile -File (Join-Path $aqui 'testar_origem_audio.ps1')
 if ($LASTEXITCODE -ne 0) { throw 'A validação da origem Gemini falhou.' }
 $extra = if ($feitos) { ', ' + ($feitos -join ', ') } else { '' }
-'OK: exemplo gerado (PDF e nota), 9 slides aceitos, slide com conteudo demais recusado, nivel alto (PDF, nota completa e estouro recusado), modo continuacao (exemplo aceito; decisao sem o caso ou sem a resposta pronta e duvida sem a pergunta recusadas), nivel estudo (nomes antes do video, Teste-se no fim, revisao; sem glossario e fora da trilha recusados), focos (marcadores, quadros, alvo errado e bloco nunca aceso recusados), video do exemplo (cortes na grade, barra de avanco), apresentacao pronta (pagina por segmento, contagem e foco recusados, video), tema inexistente recusado, bloco imagem (e arquivo inexistente recusado), um slide alto num roteiro padrao (e nivel errado recusado), capa longa e fala longa recusadas, instalador de dois cliques (ASCII e CRLF, sem rotulo, abre no 5.1, recusa sem teclado), mensagem do Chat igual no README e no guia, mensagem da chave impressa pelo script, trecho mudo achado' + $extra + '.'
+'OK: exemplo gerado (PDF e nota), 9 slides aceitos, slide com conteudo demais recusado, nivel alto (PDF, nota completa e estouro recusado), modo continuacao (exemplo aceito; decisao sem o caso ou sem a resposta pronta, duvida sem a pergunta e, no padrao, tela sem o visual do alto recusadas), nivel estudo (nomes antes do video, Teste-se no fim, revisao; sem glossario e fora da trilha recusados), focos (marcadores, quadros, alvo errado e bloco nunca aceso recusados), video do exemplo (cortes na grade, barra de avanco), apresentacao pronta (pagina por segmento, contagem e foco recusados, video), tema inexistente recusado, bloco imagem (e arquivo inexistente recusado), um slide alto num roteiro padrao (e nivel errado recusado), capa longa e fala longa recusadas, instalador de dois cliques (ASCII e CRLF, sem rotulo, abre no 5.1, recusa sem teclado), mensagem do Chat igual no README e no guia, mensagem da chave impressa pelo script, trecho mudo achado' + $extra + '.'

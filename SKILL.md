@@ -87,6 +87,7 @@ A ordem: a capa (o resultado, em uma frase) → o caminho → o que entrou (o qu
 - **Tela de decisão:** `secao` "Decisão N de M · <a pergunta, como a pessoa faria>"; `titulo` com a recomendação, em uma linha; `caixa` "Do que se trata." com o caso que originou a decisão, em duas ou três frases, antes das opções; `tabela` com as colunas Opção, O que você ganha e O que custa, de A a C; `destaque` "Recomendo X. Responda: NA, NB ou NC."; o como funciona vai em `expansoes` e `perguntas`, para a nota. O comando recusa a tela sem `caixa`, sem `tabela` ou sem "Responda" no `destaque`.
 - **Tela de dúvida:** `secao` "Suas dúvidas · N de M"; `caixa` "Sua pergunta." com a pergunta entre aspas; `titulo` com a resposta; se a pessoa pediu correção, um `painel` "Uma correção". O comando recusa a tela sem `caixa`.
 - **Mais na tela, o principal na voz:** a fala de cada opção diz só o principal, com o foco `{tabela.N}` na linha inteira; a fala da tela de decisão fica entre 65 e 95 palavras e abre pelo caso (`{caixa}`).
+- **No padrão:** cada tela de decisão e de dúvida leva `"nivel": "alto"` no segmento; sem isso, a `secao` e a `caixa` não aparecem no slide, e o comando recusa. O teto de palavras continua o do padrão.
 - **Para caber:** três opções, título em uma linha. Confira com `-SemAudio` antes da voz. Três dúvidas e cinco decisões dão 12 telas e quase 900 palavras, o teto do alto.
 
 
