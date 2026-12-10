@@ -1,0 +1,255 @@
+{
+  "modelo": "gemini-3.8-flash-lite-tts",
+  "modelos_reserva": [
+    "gemini-3.8-flash-tts"
+  ],
+  "voz": "Zephyr",
+  "estilo": "Brazilian Portuguese. Clear, warm and confident, at a natural pace, like someone presenting a decision to a colleague.",
+  "pausa_ms": 900,
+  "titulo": "Exemplo de continuação com decisões",
+  "nivel": "alto",
+  "observacao": "Exemplo do modo continuação: o que entrou, a prova, as dúvidas de quem decide e uma decisão por tela, com o contexto antes das opções. O caso é inventado.",
+  "resumo": "O relatório automático está no ar e passou na conferência. Faltam três respostas: o dia do envio, quem recebe e o que fazer quando faltar dado.",
+  "estado": "Feito e proposta. O caso é inventado, só para mostrar o formato.",
+  "publico": "quem decide, para responder por escrito (\"1A, 2B, 3A\")",
+  "apoio": [
+    "[[Nota da pesquisa]]",
+    "[[Resumo anterior]]"
+  ],
+  "segmentos": [
+    {
+      "capa": true,
+      "secao": "Continuação",
+      "titulo": "O relatório automático está no ar, e a conferência passou",
+      "subtitulo": "Suas duas dúvidas respondidas e três decisões, cada uma com o contexto antes das opções",
+      "texto": "O relatório automático que você aprovou está no ar, e passou na conferência. Faltam as suas duas dúvidas e três decisões."
+    },
+    {
+      "secao": "O caminho",
+      "titulo": "Do que entrou até a sua resposta, em quatro paradas",
+      "pontos": [
+        "**O que entrou:** o relatório sai sozinho, toda semana",
+        "**A prova:** quatro semanas refeitas e comparadas",
+        "**Suas dúvidas:** a fonte dos números e o custo",
+        "**Três decisões:** cada uma abre com \"do que se trata\""
+      ],
+      "fala": "O caminho: o que entrou, a prova, as dúvidas e três decisões.",
+      "texto": "{pontos.1}Primeiro, o que entrou com a sua resposta. {pontos.2}Depois, a prova. {pontos.3}Em seguida, as suas duas dúvidas. {pontos.4}No fim, três decisões, cada uma começando pelo caso que a originou."
+    },
+    {
+      "secao": "1 · O que entrou",
+      "titulo": "A sua resposta virou o relatório que sai sozinho",
+      "numeros": [
+        {
+          "valor": "1",
+          "texto": "decisão aplicada: a opção B do resumo anterior",
+          "cor": "verde"
+        },
+        {
+          "valor": "0",
+          "texto": "passos manuais para montar o relatório",
+          "cor": "azul"
+        }
+      ],
+      "painel": {
+        "titulo": "O que muda no dia a dia",
+        "pontos": [
+          "O relatório é montado toda semana, **sem ninguém pedir**",
+          "Os números vêm direto da planilha de origem"
+        ]
+      },
+      "direita": {
+        "caixa": {
+          "titulo": "O que não foi conferido.",
+          "texto": "O envio por e-mail ainda não foi testado com a lista inteira: só com um destinatário."
+        }
+      },
+      "fonte": "registro da entrega",
+      "fala": "A decisão anterior entrou, e o relatório sai sozinho.",
+      "texto": "{numeros.1}A sua resposta entrou. {numeros.2}Montar o relatório não tem mais passo manual. {painel.1}Ele sai toda semana, sem ninguém pedir. {painel.2}Os números vêm direto da planilha de origem. {direita.caixa}O que não foi conferido: o envio para a lista inteira."
+    },
+    {
+      "secao": "2 · A prova",
+      "titulo": "Quatro semanas refeitas bateram com o relatório manual",
+      "numeros": [
+        {
+          "valor": "4 de 4",
+          "texto": "semanas refeitas com o mesmo total do relatório manual",
+          "cor": "verde"
+        },
+        {
+          "valor": "2 min",
+          "texto": "para montar, contra uma hora à mão",
+          "cor": "azul"
+        }
+      ],
+      "painel": {
+        "titulo": "Como foi",
+        "pontos": [
+          "As quatro últimas semanas, refeitas do zero",
+          "Comparadas linha a linha com o relatório manual"
+        ]
+      },
+      "direita": {
+        "caixa": {
+          "titulo": "O limite.",
+          "texto": "São quatro semanas sem feriado. A semana com feriado ainda não foi testada."
+        }
+      },
+      "fonte": "conferência das quatro semanas",
+      "fala": "As quatro semanas refeitas bateram com o relatório manual.",
+      "texto": "{numeros.1}As quatro semanas refeitas bateram com o relatório manual. {numeros.2}Montar leva dois minutos. {painel.1}Cada semana foi refeita do zero {painel.2}e comparada linha a linha. {direita.caixa}O limite: nenhuma das quatro tinha feriado."
+    },
+    {
+      "secao": "Suas dúvidas · 1 de 2",
+      "titulo": "Os números vêm da planilha de origem, e não do relatório antigo",
+      "caixa": {
+        "titulo": "Sua pergunta.",
+        "texto": "\"De onde vêm os números? Se o relatório antigo estava errado, o novo copia o erro?\""
+      },
+      "pontos": [
+        "O relatório novo lê a **planilha de origem**, a mesma que alimentava o manual",
+        "O relatório antigo só foi usado na conferência, para comparar"
+      ],
+      "destaque": "Um erro do relatório antigo não passa para o novo. Um erro na planilha de origem passa: é a decisão 3.",
+      "fala": "Os números vêm da planilha de origem; o relatório antigo só serviu para comparar.",
+      "texto": "{caixa}De onde vêm os números? {pontos.1}Da planilha de origem, a mesma que alimentava o relatório manual. {pontos.2}O relatório antigo só entrou na conferência. {destaque}Um erro dele não passa para o novo. Um erro na origem passa, e é a terceira decisão."
+    },
+    {
+      "secao": "Suas dúvidas · 2 de 2",
+      "titulo": "Não custa nada a mais: roda no que já existe",
+      "caixa": {
+        "titulo": "Sua pergunta.",
+        "texto": "\"Isso vai precisar de uma ferramenta paga? Me corrija se eu estiver errado.\""
+      },
+      "painel": {
+        "titulo": "Uma correção",
+        "pontos": [
+          "Você está certo em perguntar, mas **não precisa de ferramenta nova**",
+          "Ele roda no agendador que a equipe já usa"
+        ]
+      },
+      "destaque": "O custo é o tempo de manter: uns dez minutos por mês.",
+      "fala": "Não precisa de ferramenta paga: roda no agendador que já existe.",
+      "texto": "{caixa}Vai precisar de ferramenta paga? {painel.1}Não precisa de ferramenta nova. {painel.2}Ele roda no agendador que a equipe já usa. {destaque}O custo é o tempo de manter, uns dez minutos por mês."
+    },
+    {
+      "secao": "Decisão 1 de 3 · Em que dia o relatório sai?",
+      "titulo": "Enviar na segunda cedo, com a semana fechada",
+      "caixa": {
+        "titulo": "Do que se trata.",
+        "texto": "Hoje o relatório manual sai na sexta à tarde, com a sexta pela metade. O automático pode sair em qualquer dia, e o dia muda o que ele mostra."
+      },
+      "tabela": {
+        "colunas": [
+          "Opção",
+          "O que você ganha",
+          "O que custa"
+        ],
+        "linhas": [
+          [
+            "A. Segunda cedo",
+            "**A semana inteira, fechada.** Chega antes da reunião de segunda",
+            "Quem lia na sexta espera o fim de semana"
+          ],
+          [
+            "B. Sexta à tarde",
+            "Igual a hoje",
+            "A sexta entra pela metade"
+          ],
+          [
+            "C. Os dois",
+            "Uma prévia na sexta e o fechado na segunda",
+            "Dois e-mails por semana"
+          ]
+        ]
+      },
+      "destaque": "Recomendo A. Responda: 1A, 1B ou 1C.",
+      "fala": "Decisão 1: segunda cedo, sexta à tarde ou os dois. Recomendo segunda.",
+      "texto": "{caixa}Hoje o relatório sai na sexta, com a sexta pela metade. O automático pode sair em qualquer dia. {tabela.1}Opção A: segunda cedo, com a semana fechada. {tabela.2}Opção B: sexta, como hoje. {tabela.3}Opção C: os dois. {destaque}Recomendo A.",
+      "expansoes": [
+        {
+          "titulo": "Como a opção A funciona",
+          "texto": "O agendador roda às 7h de segunda, lê a planilha de origem até domingo e envia. O como fica na nota, e não na fala."
+        }
+      ],
+      "perguntas": [
+        {
+          "p": "E se a reunião mudar de dia?",
+          "r": "O dia do envio é uma linha de configuração: muda em um minuto."
+        }
+      ]
+    },
+    {
+      "secao": "Decisão 2 de 3 · Quem recebe?",
+      "titulo": "Começar pela equipe, antes de abrir para a diretoria",
+      "caixa": {
+        "titulo": "Do que se trata.",
+        "texto": "O relatório manual ia para doze pessoas. O envio automático só foi testado com um destinatário, e um erro nele chegaria a todos de uma vez."
+      },
+      "tabela": {
+        "colunas": [
+          "Opção",
+          "O que você ganha",
+          "O que custa"
+        ],
+        "linhas": [
+          [
+            "A. Só a equipe, por duas semanas",
+            "**Um erro aparece em casa**, antes de chegar à diretoria",
+            "A diretoria recebe o manual por mais duas semanas"
+          ],
+          [
+            "B. Todos, desde já",
+            "Uma lista só",
+            "Um erro de envio chega aos doze"
+          ],
+          [
+            "C. Só quem pedir",
+            "Ninguém recebe o que não lê",
+            "Alguém precisa cuidar da lista"
+          ]
+        ]
+      },
+      "destaque": "Recomendo A. Responda: 2A, 2B ou 2C.",
+      "fala": "Decisão 2: só a equipe por duas semanas, todos desde já ou só quem pedir. Recomendo a equipe primeiro.",
+      "texto": "{caixa}O envio automático só foi testado com um destinatário, e um erro chegaria a todos de uma vez. {tabela.1}Opção A: só a equipe, por duas semanas. {tabela.2}Opção B: todos, desde já. {tabela.3}Opção C: só quem pedir. {destaque}Recomendo A."
+    },
+    {
+      "secao": "Decisão 3 de 3 · E quando faltar dado?",
+      "titulo": "Faltou dado: o relatório avisa, e não sai com o número errado",
+      "caixa": {
+        "titulo": "Do que se trata.",
+        "texto": "Se a planilha de origem não for preenchida até domingo, o relatório sai com a semana incompleta e ninguém percebe. Foi a sua primeira dúvida."
+      },
+      "tabela": {
+        "colunas": [
+          "Opção",
+          "O que você ganha",
+          "O que custa"
+        ],
+        "linhas": [
+          [
+            "A. Avisar e segurar",
+            "**Nenhum número errado sai.** Quem preenche recebe o aviso",
+            "O relatório pode atrasar um dia"
+          ],
+          [
+            "B. Enviar com um alerta",
+            "Sai sempre no dia",
+            "Quem lê pode não ver o alerta"
+          ],
+          [
+            "C. Enviar como está",
+            "Nada a montar",
+            "O número errado circula"
+          ]
+        ]
+      },
+      "destaque": "Recomendo A. Responda: 3A, 3B ou 3C. Tudo numa linha: 1A, 2A, 3A.",
+      "nota": "Os detalhes de cada decisão estão na nota deste resumo.",
+      "fala": "Decisão 3: avisar e segurar, enviar com alerta ou enviar como está. Recomendo segurar.",
+      "texto": "{caixa}Se a planilha não for preenchida, o relatório sai incompleto e ninguém percebe. {tabela.1}Opção A: avisar e segurar. {tabela.2}Opção B: enviar com um alerta. {tabela.3}Opção C: enviar como está. {destaque}Recomendo A. Para responder tudo, basta uma linha. {nota}Os detalhes estão na nota."
+    }
+  ]
+}

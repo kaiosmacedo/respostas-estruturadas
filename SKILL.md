@@ -34,6 +34,7 @@ Se a última linha não for `PRONTO`, ou se a pessoa disser que acabou de instal
 | --- | --- | --- |
 | **Padrão** | O dia a dia: o checkpoint de uma spec, o fim de uma entrega, um ponto de decisão, um resumo falado | 5 a 7 slides com pontos e tabela, fala de 30 a 60 palavras por slide, **até 2 min** (380 palavras no total) |
 | **Alto** (`"nivel": "alto"`) | Quando vale enxergar muito melhor ou mostrar a alguém (a gestão, o time, quem decide): números, gráficos, comparações, uma decisão grande ou uma pesquisa funda; ou a pessoa pede "completo", "profundo", "modo alto" | 9 a 12 slides no visual de deck de decisão: título que afirma a conclusão, números, gráficos, fonte no pé. Fala de 50 a 90 palavras por slide, **até 5 min** (900 palavras). Nota completa, com expansões e "Se perguntarem" |
+| **Estudo** (`"nivel": "estudo"`) | A pessoa quer aprender um assunto novo a fundo, para entender o que está fazendo e conversar com quem sabe; ou pede "modo estudo", "me ensina", "quero estudar isso" | Uma trilha de 3 a 5 módulos no visual do alto, cada um com até 6 min (1.000 palavras), com `trilha`, `modulo` e `glossario` no topo do roteiro. A nota de cada módulo traz os nomes antes do vídeo, o Teste-se (as `perguntas` dos slides, com a resposta recolhida) e a revisão em três datas. Copie `exemplo-estudo.roteiro.json` |
 
 - **Quem escolhe é você**, pelo sinal acima. Diga em uma linha qual nível usou e por quê. A pessoa troca com uma palavra ("modo alto", "só o resumo").
 - **Vídeo curto.** O comando recusa fala acima do teto. Para caber, corte slides e leve o detalhe para a nota, não para a fala.
@@ -77,6 +78,16 @@ O vídeo destaca o bloco de que a fala trata, com marcadores `{alvo}` no começo
 Copie `exemplo-alto.roteiro.json`, que usa todos os blocos. No topo: `nivel: "alto"`, `resumo` (a conclusão em uma frase), `estado`, `publico` e `apoio` (links). Em cada slide, além dos blocos do padrão: `secao` (etiqueta em cima do título), `numeros` (`[{valor, texto, cor}]`), `painel` (`{titulo, pontos}`), `grafico` (`{titulo, itens: [{rotulo, valor, texto, cor}], legenda, horizontal}`), `passos`, `cartoes`, `chamada` (`{rotulo, titulo, texto, decidir}`), `caixa`, `imagem` (`{arquivo, legenda}`, caminho absoluto; a imagem não vai ao Google), `direita` (os mesmos blocos na coluna da direita), `fonte`, `fala`, `expansoes` e `perguntas` (`[{p, r}]`). Cores: `laranja`, `laranja-claro`, `azul`, `azul-claro`, `verde`, `vermelho`, `cinza`, `roxo` ou `#rrggbb`.
 
 A espinha de um alto bom: capa curta → o caminho (agenda com um foco por item) → em uma página (números e a proposta) → um slide por achado, com número e fonte → o plano → para decidir (tabela com a recomendação) → onde está tudo.
+### Continuação: uma decisão por tela
+
+Para quando o trabalho parou em duas ou mais decisões de quem decide, e a pessoa vai responder por escrito ("1A, 2B"). Não é um nível: é uma ordem de telas, no padrão (até 3 decisões) ou no alto (4 ou 5 decisões, ou decisões com dúvidas). Copie `exemplo-continuacao.roteiro.json`.
+
+A ordem: a capa (o resultado, em uma frase) → o caminho → o que entrou (o que foi feito com as respostas anteriores, e o que não foi conferido) → a prova, quando há → as dúvidas de quem decide, uma por tela → uma tela por decisão. O "como responder" vai no `destaque` da última decisão ("Tudo numa linha: 1A, 2A, 3A").
+
+- **Tela de decisão:** `secao` "Decisão N de M · <a pergunta, como a pessoa faria>"; `titulo` com a recomendação, em uma linha; `caixa` "Do que se trata." com o caso que originou a decisão, em duas ou três frases, antes das opções; `tabela` com as colunas Opção, O que você ganha e O que custa, de A a C; `destaque` "Recomendo X. Responda: NA, NB ou NC."; o como funciona vai em `expansoes` e `perguntas`, para a nota. O comando recusa a tela sem `caixa`, sem `tabela` ou sem "Responda" no `destaque`.
+- **Tela de dúvida:** `secao` "Suas dúvidas · N de M"; `caixa` "Sua pergunta." com a pergunta entre aspas; `titulo` com a resposta; se a pessoa pediu correção, um `painel` "Uma correção". O comando recusa a tela sem `caixa`.
+- **Mais na tela, o principal na voz:** a fala de cada opção diz só o principal, com o foco `{tabela.N}` na linha inteira; a fala da tela de decisão fica entre 65 e 95 palavras e abre pelo caso (`{caixa}`).
+- **Para caber:** três opções, título em uma linha. Confira com `-SemAudio` antes da voz. Três dúvidas e cinco decisões dão 12 telas e quase 900 palavras, o teto do alto.
 
 
 ## 2. Rode um comando, em segundo plano

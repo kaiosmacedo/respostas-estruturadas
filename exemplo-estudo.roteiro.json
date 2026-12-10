@@ -1,0 +1,71 @@
+{
+  "titulo": "Exemplo de estudo - 1 de 2 - O que e uma nota fiscal eletronica",
+  "nivel": "estudo",
+  "trilha": "Exemplo de estudo",
+  "modulo": "1 de 2",
+  "observacao": "Modelo do nível estudo: um módulo de uma trilha. Copie, troque o conteúdo e rode o publicar.ps1.",
+  "resumo": "A nota fiscal eletrônica é um arquivo XML assinado pelo emitente e autorizado pelo fisco; o leiaute dela é definido por um esquema, que muda por notas técnicas.",
+  "estado": "Material de estudo. Os exemplos são inventados.",
+  "apoio": ["[[Nota de onde veio o estudo]]"],
+  "glossario": [
+    { "termo": "XML", "definicao": "O arquivo de texto com marcações em que o documento viaja." },
+    { "termo": "Esquema (XSD)", "definicao": "A forma do XML: quais campos existem, em que ordem e com que valores." },
+    { "termo": "Nota técnica", "definicao": "O documento oficial que muda o leiaute e diz a partir de quando." }
+  ],
+  "modelo": "gemini-3.8-flash-lite-tts",
+  "modelos_reserva": ["gemini-3.8-flash-tts"],
+  "voz": "Zephyr",
+  "estilo": "Brazilian Portuguese. Clear, warm and patient, at a natural pace, like a colleague explaining a new subject to a newcomer.",
+  "pausa_ms": 900,
+  "segmentos": [
+    {
+      "capa": true,
+      "secao": "Módulo 1 de 2",
+      "titulo": "O que é uma nota fiscal eletrônica",
+      "subtitulo": "Do papel ao XML autorizado",
+      "texto": "Neste módulo, o que é uma nota fiscal eletrônica e por que ela muda de leiaute."
+    },
+    {
+      "secao": "O caminho",
+      "titulo": "Três ideias, do arquivo à mudança",
+      "pontos": [
+        "**O arquivo:** um XML assinado",
+        "**A forma:** o esquema diz o que cabe nele",
+        "**A mudança:** a nota técnica muda o esquema"
+      ],
+      "fala": "O arquivo, a forma e a mudança.",
+      "texto": "{pontos.1}Primeiro, o arquivo: um XML assinado. {pontos.2}Depois, a forma dele, que o esquema define. {pontos.3}E, no fim, como essa forma muda."
+    },
+    {
+      "secao": "1 · O arquivo",
+      "titulo": "A nota vale porque o fisco a autorizou",
+      "passos": [
+        { "rotulo": "1", "titulo": "Emitir", "texto": "A empresa monta o XML e assina", "cor": "azul" },
+        { "rotulo": "2", "titulo": "Autorizar", "texto": "O fisco confere e devolve o protocolo", "cor": "verde" },
+        { "rotulo": "3", "titulo": "Guardar", "texto": "Quem emite e quem recebe guardam o XML", "cor": "cinza" }
+      ],
+      "caixa": { "titulo": "Por que importa.", "texto": "Sem a autorização, o arquivo não vale como nota." },
+      "fala": "Emitir, autorizar e guardar.",
+      "texto": "{passos.1}A empresa monta o arquivo e assina. {passos.2}O fisco confere e devolve um protocolo. {passos.3}Os dois lados guardam o XML. {caixa}Sem essa autorização, o arquivo não vale como nota.",
+      "expansoes": [
+        { "titulo": "Um exemplo", "texto": "Uma loja vende uma cadeira: o XML traz quem vendeu, quem comprou, a cadeira, o valor e os impostos." }
+      ],
+      "perguntas": [
+        { "p": "O que faz um XML virar uma nota que vale?", "r": "A autorização do fisco, que confere o arquivo e devolve o protocolo." }
+      ]
+    },
+    {
+      "secao": "2 · Teste-se",
+      "titulo": "Pause e responda sem olhar",
+      "pontos": [
+        "Quem autoriza a nota?",
+        "O que o esquema define?"
+      ],
+      "fala": "Duas perguntas para lembrar.",
+      "texto": "{pontos.1}Pause o vídeo e responda: quem autoriza a nota? {pontos.2}E o que o esquema define? As respostas estão na nota do módulo.",
+      "perguntas": [
+        { "p": "O que o esquema (XSD) define?", "r": "Os campos que o XML pode ter, a ordem e os valores aceitos." }
+      ]
+    }
+  ]
+}

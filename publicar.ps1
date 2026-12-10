@@ -51,12 +51,17 @@ try {
     # ---- roteiro: confere o minimo e numera os slides (os scripts de audio exigem "slide")
     $rot = Get-Content -LiteralPath $Roteiro -Raw -Encoding utf8 | ConvertFrom-Json
     $segs = @($rot.segmentos)
-    $alto = $rot.nivel -eq 'alto'
+    # estudo: o visual do alto, um modulo de ate 6 min de uma trilha, e a nota de estudar (glossario, Teste-se, revisao)
+    $estudo = $rot.nivel -eq 'estudo'
+    $alto = $rot.nivel -in 'alto', 'estudo'
     $erros = @()
     if (-not $rot.titulo) { $erros += 'falta "titulo"' }
     elseif ($rot.titulo.IndexOfAny([IO.Path]::GetInvalidFileNameChars()) -ge 0) { $erros += '"titulo" vira nome de arquivo: tire os caracteres \ / : * ? " < > |' }
     if ($segs.Count -eq 0) { $erros += 'falta "segmentos"' }
-    if ($rot.nivel -and $rot.nivel -notin 'padrao', 'alto') { $erros += '"nivel" e "padrao" ou "alto"' }
+    if ($rot.nivel -and $rot.nivel -notin 'padrao', 'alto', 'estudo') { $erros += '"nivel" e "padrao", "alto" ou "estudo"' }
+    if ($estudo -and -not @($rot.glossario).Where({ $_ }).Count) { $erros += 'no nivel estudo, "glossario" traz os nomes do modulo ([{"termo": ..., "definicao": ...}]): quem estuda le os nomes antes do video' }
+    if ($estudo -and $rot.trilha -and $rot.titulo -and -not ([string]$rot.titulo).StartsWith([string]$rot.trilha)) { $erros += 'no nivel estudo, o "titulo" de cada modulo comeca pela "trilha" (assim os modulos ficam juntos na conversa e no cofre)' }
+    if ($estudo -and -not @($segs | ForEach-Object { @($_.perguntas) } | Where-Object { $_ }).Count) { $erros += 'no nivel estudo, ao menos um slide traz "perguntas" ([{"p": ..., "r": ...}]): elas viram o Teste-se da nota' }
     if (-not $SemAudio) { foreach ($k in 'modelo', 'voz') { if (-not $rot.$k) { $erros += "falta `"$k`" (ou rode com -SemAudio)" } } }
     $n = 0
     $total = 0
@@ -65,6 +70,13 @@ try {
         if (-not $s.titulo) { $erros += "slide ${n}: falta `"titulo`"" }
         if ($s.nivel -and $s.nivel -notin 'padrao', 'alto') { $erros += "slide ${n}: `"nivel`" e `"padrao`" ou `"alto`"" }
         if (-not $SemAudio -and -not $s.texto) { $erros += "slide ${n}: falta `"texto`" (a fala)" }
+        # modo continuacao: a tela de decisao abre com o caso e fecha com a resposta pronta; a de duvida abre com a pergunta
+        if ([string]$s.secao -match '^\s*Decis.o\s+\d') {
+            if (-not $s.caixa) { $erros += "slide ${n}: tela de decisao sem `"caixa`". Ela abre com `"Do que se trata.`": o caso que originou a decisao, antes das opcoes" }
+            if (-not $s.tabela) { $erros += "slide ${n}: tela de decisao sem `"tabela`" (Opcao, O que voce ganha, O que custa)" }
+            if ([string]$s.destaque -notmatch 'Responda') { $erros += "slide ${n}: o `"destaque`" da tela de decisao traz a recomendacao e a resposta pronta: `"Recomendo X. Responda: NA, NB ou NC.`"" }
+        }
+        if ([string]$s.secao -match '^\s*Suas d.vidas' -and -not $s.caixa) { $erros += "slide ${n}: tela de duvida sem `"caixa`". Ela abre com `"Sua pergunta.`": a pergunta entre aspas, com as palavras de quem perguntou" }
         $s | Add-Member -NotePropertyName slide -NotePropertyValue $n -Force
         if ($s.texto) {
             $f = TirarFocos ([string]$s.texto)
@@ -78,8 +90,10 @@ try {
         }
     }
     # video curto: quem recebe nao assiste apresentacao longa (pedido de 04/12/2026; o alto de 8 min foi demais)
-    $teto = if ($alto) { 900 } else { 380 }
-    if ($total -gt $teto) { $erros += "a fala soma $total palavras e o teto do nivel e $teto (uns $(if ($alto) { 5 } else { 2 }) min). Corte slides ou leve o detalhe para a nota" }
+    # no estudo, 6 min por modulo: o engajamento cai depois disso (Guo, Kim e Rubin, 2014); assunto maior vira outro modulo
+    $teto = if ($estudo) { 1000 } elseif ($alto) { 900 } else { 380 }
+    $minutos = if ($estudo) { 6 } elseif ($alto) { 5 } else { 2 }
+    if ($total -gt $teto) { $erros += "a fala soma $total palavras e o teto do nivel e $teto (uns $minutos min). Corte slides ou leve o detalhe para a nota$(if ($estudo) { ', ou divida em mais um modulo' })" }
     # apresentacao pronta: uma pagina por segmento, conferido antes do audio para nao gastar pedido de voz
     if ($Apresentacao) {
         if (-not (Test-Path -LiteralPath $Apresentacao -PathType Leaf)) { $erros += "a apresentacao $Apresentacao nao existe" }
@@ -104,7 +118,7 @@ try {
         $linhas.Add("PDF: $pdf (apresentacao pronta, $($segs.Count) paginas)")
     } else {
         $pdf = & (Join-Path $aqui 'gerar_pdf.ps1') -Roteiro $usado -Saida $Saida | Select-Object -Last 1
-        $linhas.Add("PDF: $pdf ($($segs.Count) slides$(if ($alto) { ', nivel alto' }))")
+        $linhas.Add("PDF: $pdf ($($segs.Count) slides$(if ($alto) { ", nivel $($rot.nivel)" }))")
         # os quadros do video saem antes do audio: um foco com alvo errado para aqui, sem gastar pedido de voz
         $pdfQuadros = if (-not $SemAudio) { & (Join-Path $aqui 'gerar_pdf.ps1') -Roteiro $usado -Saida (Join-Path $Saida 'video') -Quadros | Select-Object -Last 1 }
     }
@@ -130,6 +144,9 @@ try {
                 $m4a = Join-Path $Saida "$($rot.titulo).m4a"
                 Copy-Item -LiteralPath $origem -Destination $m4a -Force
                 $log | Where-Object { $_ -match '^(.udio|Confer.ncia):' } | ForEach-Object { $linhas.Add($_) }
+                # wer alto com RESULT OK: em 08/12/2026 a voz voltou ao slide 1 no meio de um pedido (wer 0,496, 6 min contra 4:30)
+                $wer = $log | Where-Object { $_ -match '^Confer.ncia:.*\bwer (\d+[,.]\d+)' } | ForEach-Object { [double]($Matches[1] -replace ',', '.') } | Select-Object -First 1
+                if ($null -ne $wer -and $wer -gt 0.25) { $linhas.Add(("ALERTA: a transcricao diverge do roteiro (wer {0:0.000}; o bom fica perto de 0,08). A voz pode ter repetido ou pulado um trecho: ache o ponto nas palavras de audio\conferencia-audio.json, reescreva a frase dali e rode de novo." -f $wer)) }
                 $linhas.Add("M4A: $m4a")
                 # ---- video (pasta video): cada slide na tela durante a fala dele, com o foco no bloco que a fala trata.
                 # Se falhar, o PDF e o audio continuam valendo.
@@ -163,7 +180,9 @@ try {
     } else {
         # alto: a pagina de apresentacao, como as de decisao do cofre de trabalho
         if ($rot.publico) { $nota += "publico: `"$($rot.publico -replace '"', "'")`"" }
-        $nota += "slides: $($segs.Count)", 'nivel: alto', '---', '', "# $titulo", ''
+        if ($estudo -and $rot.trilha) { $nota += "trilha: `"$($rot.trilha -replace '"', "'")`"" }
+        if ($estudo -and $rot.modulo) { $nota += "modulo: `"$($rot.modulo -replace '"', "'")`"" }
+        $nota += "slides: $($segs.Count)", "nivel: $(if ($estudo) { 'estudo' } else { 'alto' })", '---', '', "# $titulo", ''
         if ($rot.resumo) { $nota += '> [!summary] Em uma frase'; $nota += Citar ([string]$rot.resumo); $nota += '', '^resumo', '' }
         # dentro de tabela, o "|" do link com apelido precisa ser "\|"
         $arquivos = "[[$titulo.pdf\|PDF]]" + $(if ($mp4) { " · [[$titulo.mp4\|Vídeo]]" }) + $(if ($m4a) { " · [[$titulo.m4a\|Áudio]]" })
@@ -171,7 +190,16 @@ try {
         if ($rot.estado) { $nota += "| **Estado** | $($rot.estado) |" }
         $nota += "| **Arquivos** | $arquivos |"
         if ($rot.apoio) { $nota += "| **Material de apoio** | $((@($rot.apoio) | ForEach-Object { ([string]$_) -replace '(?<!\\)\|', '\|' }) -join ' · ') |" }
-        $nota += '| **Como usar** | Modo de leitura (`Ctrl+E`). Clique no título de uma expansão para abrir. O vídeo mostra cada slide junto com a fala; só com o áudio, acompanhe pela tabela de tempos. |', '', '^ficha', ''
+        if ($estudo) {
+            if ($rot.trilha) { $nota += "| **Trilha** | $($rot.trilha)$(if ($rot.modulo) { ", módulo $($rot.modulo)" }) |" }
+            $nota += '| **Como estudar** | Leia os nomes antes do vídeo. Assista sem pausar, a não ser quando a fala pedir. Depois responda o Teste-se sem olhar e só então abra a resposta. Repita o Teste-se nos dias da revisão. |', '', '^ficha', ''
+            # pre-treino (Mayer): os nomes e o que eles sao antes da explicacao
+            $nota += '## Antes do vídeo: os nomes', '', '| Nome | O que é |', '| --- | --- |'
+            foreach ($g in @($rot.glossario)) { if ($g) { $nota += "| **$(([string]$g.termo) -replace '\|', '\|')** | $(([string]$g.definicao) -replace '\|', '\|') |" } }
+            $nota += ''
+        } else {
+            $nota += '| **Como usar** | Modo de leitura (`Ctrl+E`). Clique no título de uma expansão para abrir. O vídeo mostra cada slide junto com a fala; só com o áudio, acompanhe pela tabela de tempos. |', '', '^ficha', ''
+        }
         if ($mp4) { $nota += '## Vídeo', '', "![[$titulo.mp4]]", '', 'Os slides avançam junto com a fala, e o bloco que ela trata fica em destaque.', '' }
         if ($m4a) {
             $nota += '## Resumo em áudio', '', "![[$titulo.m4a]]", ''
@@ -202,10 +230,21 @@ try {
             $nota += "## $($s.slide) · $(NomeCurto $s)", '', "![[$titulo.pdf#page=$($s.slide)&height=420]]", ''
             $fala = if ($s.fala) { [string]$s.fala } elseif (-not $s.capa) { [string]$s.titulo } else { '' }
             if ($fala) { $nota += "**Fala:** $fala", '' }
-            foreach ($e in @($s.expansoes)) { if (-not $e) { continue }; $nota += "> [!tip]- Expansão · $($e.titulo)"; $nota += Citar ([string]$e.texto); $nota += '' }
-            foreach ($q in @($s.perguntas)) { if (-not $q) { continue }; $nota += "> [!question]- Se perguntarem: `"$($q.p)`""; $nota += Citar ([string]$q.r); $nota += '' }
+            $rotuloExp = if ($estudo) { 'Para aprofundar' } else { 'Expansão' }
+            foreach ($e in @($s.expansoes)) { if (-not $e) { continue }; $nota += "> [!tip]- $rotuloExp · $($e.titulo)"; $nota += Citar ([string]$e.texto); $nota += '' }
+            # no estudo, as perguntas nao ficam ao lado do slide (a resposta estaria a vista): vao juntas para o Teste-se
+            if (-not $estudo) { foreach ($q in @($s.perguntas)) { if (-not $q) { continue }; $nota += "> [!question]- Se perguntarem: `"$($q.p)`""; $nota += Citar ([string]$q.r); $nota += '' } }
         }
-        $nota += '> [!note]- Histórico', "> - $(Get-Date -Format 'yyyy-MM-dd') · Primeira versão, no nível alto.", ''
+        if ($estudo) {
+            # pratica de recuperacao e revisao espacada: as duas tecnicas de maior utilidade em Dunlosky et al. (2013)
+            $nota += '## Teste-se', '', 'Responda em voz alta ou por escrito antes de abrir cada resposta. Tentar lembrar, mesmo errando, fixa mais que reler.', ''
+            foreach ($s in $segs) { foreach ($q in @($s.perguntas)) { if (-not $q) { continue }; $nota += "> [!question]- $($q.p)"; $nota += Citar ("$([string]$q.r) *(Slide $($s.slide).)*"); $nota += '' } }
+            $hojeEstudo = Get-Date
+            $nota += '## Revisão', '', 'Espaçar a revisão fixa mais que estudar tudo de uma vez. Marque cada dia quando fizer o Teste-se sem olhar; o que errar, reveja no slide citado.', ''
+            foreach ($d in 1, 3, 7) { $nota += "- [ ] $($hojeEstudo.AddDays($d).ToString('dd/MM/yyyy')) · Teste-se deste módulo, sem olhar" }
+            $nota += ''
+        }
+        $nota += '> [!note]- Histórico', "> - $(Get-Date -Format 'yyyy-MM-dd') · Primeira versão, no nível $(if ($estudo) { 'estudo' } else { 'alto' }).", ''
         $nota += '## Em andamento', '<!-- Seu espaço: o retorno e as decisões. O agente lê antes de continuar e registra embaixo, num bloco "Aplicado em", o que fez. -->'
     }
     $notaPath = Join-Path $Saida "$titulo.md"
@@ -224,7 +263,9 @@ try {
         New-Item -ItemType Directory -Force -Path $dv | Out-Null
         Set-Content -LiteralPath (Join-Path $dv '.gitignore') -Value '*' -Encoding utf8
         # copia so para tocar: a anterior sai a cada geracao, e o original fica no cofre (04/12/2026)
-        Get-ChildItem -LiteralPath $dv -File | Where-Object Name -ne '.gitignore' | Remove-Item -Force
+        # numa trilha de estudo, os outros modulos ficam (o titulo de cada modulo comeca pela trilha), para tocar todos na conversa
+        $trilha = if ($estudo -and $rot.trilha) { [string]$rot.trilha } else { '' }
+        Get-ChildItem -LiteralPath $dv -File | Where-Object { $_.Name -ne '.gitignore' -and -not ($trilha -and $_.Name.StartsWith($trilha)) } | Remove-Item -Force
         foreach ($a in @($mp4, $pdf) | Where-Object { $_ }) { Copy-Item -LiteralPath $a -Destination $dv -Force }
         $linhas.Add("Para a conversa: $((@($mp4, $pdf) | Where-Object { $_ } | ForEach-Object { Join-Path $dv (Split-Path $_ -Leaf) }) -join ' | ')")
     }

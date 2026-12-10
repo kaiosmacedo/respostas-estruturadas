@@ -36,6 +36,42 @@ $r | ConvertTo-Json -Depth 12 | Set-Content -LiteralPath (Join-Path $tmp 'alto-e
 & pwsh -NoProfile -File (Join-Path $aqui 'publicar.ps1') -Roteiro (Join-Path $tmp 'alto-estouro.json') -Saida (Join-Path $tmp 'alto-estouro') -SemAudio | Out-Null
 if ($LASTEXITCODE -eq 0) { throw 'Um slide do nivel alto com 30 pontos deveria ser recusado.' }
 
+# Modo continuacao: o exemplo passa; a tela de decisao sem o caso (caixa) ou sem a resposta pronta e a de duvida sem a pergunta sao recusadas.
+& pwsh -NoProfile -File (Join-Path $aqui 'publicar.ps1') -Roteiro (Join-Path $aqui 'exemplo-continuacao.roteiro.json') -Saida (Join-Path $tmp 'cont') -SemAudio | Out-Null
+if ($LASTEXITCODE -ne 0) { throw "O exemplo do modo continuacao deveria passar. Veja $tmp\cont\resultado.txt" }
+$casosCont = @(
+    @{ n = 'sem-caso'; f = { param($x) $x.segmentos[6].PSObject.Properties.Remove('caixa') }; m = 'Do que se trata' },
+    @{ n = 'sem-responda'; f = { param($x) $x.segmentos[6].destaque = 'Recomendo A.' }; m = 'Responda' },
+    @{ n = 'duvida-sem-pergunta'; f = { param($x) $x.segmentos[4].PSObject.Properties.Remove('caixa') }; m = 'Sua pergunta' }
+)
+foreach ($caso in $casosCont) {
+    $r = Get-Content -LiteralPath (Join-Path $aqui 'exemplo-continuacao.roteiro.json') -Raw -Encoding utf8 | ConvertFrom-Json
+    & $caso.f $r
+    $r | ConvertTo-Json -Depth 12 | Set-Content -LiteralPath (Join-Path $tmp "$($caso.n).json") -Encoding utf8
+    & pwsh -NoProfile -File (Join-Path $aqui 'publicar.ps1') -Roteiro (Join-Path $tmp "$($caso.n).json") -Saida (Join-Path $tmp $caso.n) -SemAudio | Out-Null
+    $cod = $LASTEXITCODE
+    $res = Get-Content -LiteralPath (Join-Path $tmp "$($caso.n)\resultado.txt") -Raw -Encoding utf8
+    if ($cod -eq 0 -or -not $res.Contains($caso.m)) { throw "No modo continuacao, o roteiro '$($caso.n)' deveria ser recusado citando '$($caso.m)'." }
+}
+
+# Nivel estudo: o exemplo passa no visual do alto; a nota traz os nomes antes do video, o Teste-se junto no fim (sem as
+# perguntas ao lado dos slides) e a revisao em tres datas. Sem glossario, ou com o titulo fora da trilha, e recusado.
+& pwsh -NoProfile -File (Join-Path $aqui 'publicar.ps1') -Roteiro (Join-Path $aqui 'exemplo-estudo.roteiro.json') -Saida (Join-Path $tmp 'estudo') -SemAudio | Out-Null
+if ($LASTEXITCODE -ne 0) { throw "O exemplo do nivel estudo deveria passar. Veja $tmp\estudo\resultado.txt" }
+$nota = Get-Content -LiteralPath (Join-Path $tmp 'estudo\Exemplo de estudo - 1 de 2 - O que e uma nota fiscal eletronica.md') -Raw -Encoding utf8
+foreach ($t in 'nivel: estudo', 'trilha: "Exemplo de estudo"', '## Antes do vídeo: os nomes', '| **Esquema (XSD)** |', '> [!tip]- Para aprofundar', '## Teste-se', '> [!question]- O que o esquema (XSD) define?', '## Revisão', '- [ ] ') {
+    if (-not $nota.Contains($t)) { throw "A nota do nivel estudo deveria ter: $t" }
+}
+if ($nota.Contains('Se perguntarem') -or $nota.IndexOf('## Antes do vídeo') -gt $nota.IndexOf('## 1 ·')) { throw 'No estudo, os nomes vem antes dos slides e as perguntas so no Teste-se.' }
+if (@([regex]::Matches($nota, '(?m)^- \[ \] ')).Count -ne 3) { throw 'A revisao do estudo deveria ter tres datas.' }
+foreach ($caso in 'sem-glossario', 'fora-da-trilha') {
+    $r = Get-Content -LiteralPath (Join-Path $aqui 'exemplo-estudo.roteiro.json') -Raw -Encoding utf8 | ConvertFrom-Json
+    if ($caso -eq 'sem-glossario') { $r.PSObject.Properties.Remove('glossario') } else { $r.titulo = 'Outro nome de modulo' }
+    $r | ConvertTo-Json -Depth 12 | Set-Content -LiteralPath (Join-Path $tmp "estudo-$caso.json") -Encoding utf8
+    & pwsh -NoProfile -File (Join-Path $aqui 'publicar.ps1') -Roteiro (Join-Path $tmp "estudo-$caso.json") -Saida (Join-Path $tmp "estudo-$caso") -SemAudio | Out-Null
+    if ($LASTEXITCODE -eq 0) { throw "O roteiro do estudo $caso deveria ser recusado." }
+}
+
 # Foco e video sem API. Os marcadores {alvo} saem da fala e viram "focos"; o PDF de quadros tem uma pagina por slide e por
 # foco; um alvo que nao existe e recusado; e o publicar_video.ps1 monta a linha do tempo e o MP4 com um WAV mudo.
 $usado = Join-Path $tmp 'ok\roteiro.usado.json'
@@ -230,4 +266,4 @@ Remove-Item -LiteralPath $tmp -Recurse -Force
 & pwsh -NoProfile -File (Join-Path $aqui 'testar_origem_audio.ps1')
 if ($LASTEXITCODE -ne 0) { throw 'A validação da origem Gemini falhou.' }
 $extra = if ($feitos) { ', ' + ($feitos -join ', ') } else { '' }
-'OK: exemplo gerado (PDF e nota), 9 slides aceitos, slide com conteudo demais recusado, nivel alto (PDF, nota completa e estouro recusado), focos (marcadores, quadros, alvo errado e bloco nunca aceso recusados), video do exemplo (cortes na grade, barra de avanco), apresentacao pronta (pagina por segmento, contagem e foco recusados, video), tema inexistente recusado, bloco imagem (e arquivo inexistente recusado), um slide alto num roteiro padrao (e nivel errado recusado), capa longa e fala longa recusadas, instalador de dois cliques (ASCII e CRLF, sem rotulo, abre no 5.1, recusa sem teclado), mensagem do Chat igual no README e no guia, mensagem da chave impressa pelo script, trecho mudo achado' + $extra + '.'
+'OK: exemplo gerado (PDF e nota), 9 slides aceitos, slide com conteudo demais recusado, nivel alto (PDF, nota completa e estouro recusado), modo continuacao (exemplo aceito; decisao sem o caso ou sem a resposta pronta e duvida sem a pergunta recusadas), nivel estudo (nomes antes do video, Teste-se no fim, revisao; sem glossario e fora da trilha recusados), focos (marcadores, quadros, alvo errado e bloco nunca aceso recusados), video do exemplo (cortes na grade, barra de avanco), apresentacao pronta (pagina por segmento, contagem e foco recusados, video), tema inexistente recusado, bloco imagem (e arquivo inexistente recusado), um slide alto num roteiro padrao (e nivel errado recusado), capa longa e fala longa recusadas, instalador de dois cliques (ASCII e CRLF, sem rotulo, abre no 5.1, recusa sem teclado), mensagem do Chat igual no README e no guia, mensagem da chave impressa pelo script, trecho mudo achado' + $extra + '.'

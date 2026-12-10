@@ -15,7 +15,7 @@ $ErrorActionPreference = 'Stop'
 $rot = Get-Content -LiteralPath $Roteiro -Raw -Encoding utf8 | ConvertFrom-Json
 $segs = @($rot.segmentos)
 if ($segs.Count -eq 0) { throw 'Roteiro sem segmentos.' }
-$alto = $rot.nivel -eq 'alto'
+$alto = $rot.nivel -in 'alto', 'estudo'   # o estudo usa o visual do alto
 
 # Todo texto do roteiro e escapado; a unica marcacao aceita e **negrito**.
 function Esc($s) { ([Net.WebUtility]::HtmlEncode([string]$s)) -replace '\*\*(.+?)\*\*', '<strong>$1</strong>' }
