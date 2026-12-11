@@ -108,14 +108,16 @@ Para quando a pessoa quer **aprender**, e não decidir: chegou numa área nova e
 ## 2. Rode um comando, em segundo plano
 
 ```
-pwsh -NoProfile -ExecutionPolicy Bypass -File "<pasta desta skill>\publicar.ps1" -Roteiro <roteiro.json> -Saida <pasta> [-Apresentacao <pdf pronto>] [-CopiarPara <pasta>] [-Conversa <pasta da conversa>] [-SemAudio]
+pwsh -NoProfile -ExecutionPolicy Bypass -File "<pasta desta skill>\publicar.ps1" -Roteiro <roteiro.json> -Saida <pasta> [-Saidas video,pdf,audio,nota] [-Apresentacao <pdf pronto>] [-CopiarPara <pasta>] [-Conversa <pasta da conversa>] [-SemAudio]
 ```
 
 Se o `pwsh` não for achado logo depois de instalado pela Microsoft Store, use o caminho inteiro: o da linha `PWSH:` do instalador, em geral `%LOCALAPPDATA%\Microsoft\WindowsApps\pwsh.exe`.
 
 - `-Saida`: a pasta da entrega (a do roteiro serve).
-- `-CopiarPara`: leva o PDF, o áudio, o vídeo e a nota para outra pasta, como a de um cofre do Obsidian.
-- `-Conversa`: a pasta em que a conversa do Claude Code está aberta. O comando copia o vídeo e o PDF para `.claude\video` dela, porque o app só toca na conversa o vídeo que está dentro da pasta dela.
+- `-Saidas`: só as saídas que a pessoa usa, entre o vídeo, o PDF, o áudio e a nota (sem ele, as quatro; também vale `"saidas"` no roteiro). Vídeo e áudio pedem a voz do Gemini; sem eles, nada vai para o Gemini. O que não foi escolhido não vai para a saída, o `-CopiarPara` nem a conversa.
+- **Quais saídas:** o que a pessoa pediu agora; senão, a escolha que ela já deu (anote nas instruções do agente dela, para valer nas próximas); senão, **pergunte antes do roteiro** com a ferramenta de perguntas (`AskUserQuestion`): múltipla escolha, o vídeo primeiro com "(Recomendado)", depois o PDF, o áudio e a nota, cada um com uma linha do que serve. A ferramenta já acrescenta a opção de escrever outra resposta.
+- `-CopiarPara`: leva as saídas escolhidas para outra pasta, como a de um cofre do Obsidian.
+- `-Conversa`: a pasta em que a conversa do Claude Code está aberta. O comando copia o vídeo e o PDF (os que foram escolhidos) para `.claude\video` dela, porque o app só toca na conversa o vídeo que está dentro da pasta dela.
 - Leva de 1 a 3 minutos no padrão. O vídeo sai do áudio já conferido, sem gastar pedido de voz.
 
 ### Narrar uma apresentação pronta

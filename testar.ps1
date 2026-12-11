@@ -55,6 +55,13 @@ foreach ($caso in $casosCont) {
     if ($cod -eq 0 -or -not $res.Contains($caso.m)) { throw "No modo continuacao, o roteiro '$($caso.n)' deveria ser recusado citando '$($caso.m)'." }
 }
 
+# Modo retomada (so no kit: depende do Central): o exemplo passa, com a tela de decisao no formato da continuacao.
+$exRet = Join-Path $aqui 'exemplo-retomada.roteiro.json'
+if (Test-Path -LiteralPath $exRet) {
+    & pwsh -NoProfile -File (Join-Path $aqui 'publicar.ps1') -Roteiro $exRet -Saida (Join-Path $tmp 'retomada') -SemAudio | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "O exemplo do modo retomada deveria passar. Veja $tmp\retomada\resultado.txt" }
+}
+
 # Nivel estudo: o exemplo passa no visual do alto; a nota traz os nomes antes do video, o Teste-se junto no fim (sem as
 # perguntas ao lado dos slides) e a revisao em tres datas. Sem glossario, ou com o titulo fora da trilha, e recusado.
 & pwsh -NoProfile -File (Join-Path $aqui 'publicar.ps1') -Roteiro (Join-Path $aqui 'exemplo-estudo.roteiro.json') -Saida (Join-Path $tmp 'estudo') -SemAudio | Out-Null
@@ -228,6 +235,30 @@ $r | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath (Join-Path $tmp 'longo.
 & pwsh -NoProfile -File (Join-Path $aqui 'publicar.ps1') -Roteiro (Join-Path $tmp 'longo.json') -Saida (Join-Path $tmp 'longo') -SemAudio | Out-Null
 if ($LASTEXITCODE -eq 0) { throw 'Um padrao com mais de 380 palavras de fala deveria ser recusado.' }
 
+# Saidas (10/12/2026): so o que foi escolhido vai para a pasta de saida. -Saidas pdf faz so o PDF; "saidas" no roteiro vale
+# quando o parametro falta; a nota sem o PDF nao embute paginas; saida que nao existe, -SemAudio com video e video sem a voz
+# do roteiro sao recusados antes de gerar. Sem video e audio, nao precisa de "modelo" nem "voz" (nada vai para o Gemini).
+$titEx = 'Exemplo de resumo para decidir'
+& pwsh -NoProfile -File (Join-Path $aqui 'publicar.ps1') -Roteiro (Join-Path $aqui 'exemplo.roteiro.json') -Saida (Join-Path $tmp 'so-pdf') -Saidas pdf | Out-Null
+if ($LASTEXITCODE -ne 0) { throw "So o PDF deveria passar. Veja $tmp\so-pdf\resultado.txt" }
+if (-not (Test-Path (Join-Path $tmp "so-pdf\$titEx.pdf")) -or (Test-Path (Join-Path $tmp "so-pdf\$titEx.md"))) { throw '-Saidas pdf deveria fazer o PDF e nao a nota.' }
+if (-not (Select-String -LiteralPath (Join-Path $tmp 'so-pdf\resultado.txt') -Pattern '^Saidas: pdf$' -Quiet)) { throw 'O resultado deveria dizer as saidas escolhidas.' }
+$r = Get-Content -LiteralPath (Join-Path $aqui 'exemplo.roteiro.json') -Raw -Encoding utf8 | ConvertFrom-Json
+$r | Add-Member -NotePropertyName saidas -NotePropertyValue @('nota') -Force
+$r.PSObject.Properties.Remove('voz'); $r.PSObject.Properties.Remove('modelo')
+$r | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath (Join-Path $tmp 'so-nota.json') -Encoding utf8
+& pwsh -NoProfile -File (Join-Path $aqui 'publicar.ps1') -Roteiro (Join-Path $tmp 'so-nota.json') -Saida (Join-Path $tmp 'so-nota') | Out-Null
+if ($LASTEXITCODE -ne 0) { throw "So a nota, pelo roteiro e sem voz, deveria passar. Veja $tmp\so-nota\resultado.txt" }
+$notaSo = Join-Path $tmp "so-nota\$titEx.md"
+if (-not (Test-Path $notaSo) -or (Test-Path (Join-Path $tmp "so-nota\$titEx.pdf")) -or (Select-String -LiteralPath $notaSo -Pattern '\.pdf#page=' -Quiet)) { throw '"saidas": ["nota"] deveria fazer so a nota, sem embutir paginas de um PDF que nao existe.' }
+foreach ($caso in @(@{ n = 'saida-errada'; a = @('-Saidas', 'fita') }, @{ n = 'semaudio-video'; a = @('-SemAudio', '-Saidas', 'video') })) {
+    $a = $caso.a
+    & pwsh -NoProfile -File (Join-Path $aqui 'publicar.ps1') -Roteiro (Join-Path $aqui 'exemplo.roteiro.json') -Saida (Join-Path $tmp $caso.n) @a | Out-Null
+    if ($LASTEXITCODE -eq 0) { throw "O caso $($caso.n) deveria ser recusado." }
+}
+& pwsh -NoProfile -File (Join-Path $aqui 'publicar.ps1') -Roteiro (Join-Path $tmp 'so-nota.json') -Saida (Join-Path $tmp 'video-sem-voz') -Saidas video | Out-Null
+if ($LASTEXITCODE -eq 0 -or -not (Select-String -LiteralPath (Join-Path $tmp 'video-sem-voz\resultado.txt') -Pattern 'falta "modelo"' -Quiet)) { throw 'O video sem "modelo" e "voz" no roteiro deveria ser recusado antes do audio.' }
+
 # O instalador de quem nao usa terminal: o INSTALAR.cmd vai em ASCII com CRLF, e os scripts que ele chama abrem no Windows
 # PowerShell 5.1 (o que vem no Windows: o 7 pode faltar). Sem teclado (num agente), o -Completo e o -Aqui recusam com 4.
 $pac = if (Test-Path -LiteralPath (Join-Path $aqui 'pacote\instalar.ps1')) { Join-Path $aqui 'pacote' } else { $aqui }
@@ -267,4 +298,4 @@ Remove-Item -LiteralPath $tmp -Recurse -Force
 & pwsh -NoProfile -File (Join-Path $aqui 'testar_origem_audio.ps1')
 if ($LASTEXITCODE -ne 0) { throw 'A validação da origem Gemini falhou.' }
 $extra = if ($feitos) { ', ' + ($feitos -join ', ') } else { '' }
-'OK: exemplo gerado (PDF e nota), 9 slides aceitos, slide com conteudo demais recusado, nivel alto (PDF, nota completa e estouro recusado), modo continuacao (exemplo aceito; decisao sem o caso ou sem a resposta pronta, duvida sem a pergunta e, no padrao, tela sem o visual do alto recusadas), nivel estudo (nomes antes do video, Teste-se no fim, revisao; sem glossario e fora da trilha recusados), focos (marcadores, quadros, alvo errado e bloco nunca aceso recusados), video do exemplo (cortes na grade, barra de avanco), apresentacao pronta (pagina por segmento, contagem e foco recusados, video), tema inexistente recusado, bloco imagem (e arquivo inexistente recusado), um slide alto num roteiro padrao (e nivel errado recusado), capa longa e fala longa recusadas, instalador de dois cliques (ASCII e CRLF, sem rotulo, abre no 5.1, recusa sem teclado), mensagem do Chat igual no README e no guia, mensagem da chave impressa pelo script, trecho mudo achado' + $extra + '.'
+'OK: exemplo gerado (PDF e nota), 9 slides aceitos, slide com conteudo demais recusado, nivel alto (PDF, nota completa e estouro recusado), modo continuacao (exemplo aceito; decisao sem o caso ou sem a resposta pronta, duvida sem a pergunta e, no padrao, tela sem o visual do alto recusadas), nivel estudo (nomes antes do video, Teste-se no fim, revisao; sem glossario e fora da trilha recusados), focos (marcadores, quadros, alvo errado e bloco nunca aceso recusados), video do exemplo (cortes na grade, barra de avanco), apresentacao pronta (pagina por segmento, contagem e foco recusados, video), tema inexistente recusado, bloco imagem (e arquivo inexistente recusado), um slide alto num roteiro padrao (e nivel errado recusado), capa longa e fala longa recusadas, saidas escolhidas (so o PDF, so a nota pelo roteiro e sem voz, saida errada, -SemAudio com video e video sem voz recusados), instalador de dois cliques (ASCII e CRLF, sem rotulo, abre no 5.1, recusa sem teclado), mensagem do Chat igual no README e no guia, mensagem da chave impressa pelo script, trecho mudo achado' + $extra + '.'
