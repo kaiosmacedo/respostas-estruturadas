@@ -27,15 +27,7 @@ param(
 $ErrorActionPreference = 'Stop'
 Import-Module (Join-Path $PSScriptRoot 'GeminiAudio.psm1') -Force
 
-$NumerosPt = @('zero','um','uma','dois','duas','tres','quatro','cinco','seis','sete','oito','nove','dez','onze','doze','treze','quatorze','catorze','quinze','dezesseis','dezessete','dezoito','dezenove','vinte','trinta','quarenta','cinquenta','sessenta','setenta','oitenta','noventa','cem','cento','duzentos','duzentas','trezentos','trezentas','quatrocentos','quatrocentas','quinhentos','quinhentas','seiscentos','seiscentas','setecentos','setecentas','oitocentos','oitocentas','novecentos','novecentas','mil','milhao','milhoes','ponto','e')
-$Contracoes = @{ 'pra' = 'para'; 'pro' = 'para o'; 'ta' = 'esta'; 'to' = 'estou' }
-function Get-Palavras([string] $s, [switch] $SemNumeros) {
-    $s = ($s -replace '<[^>]+>', ' ').ToLowerInvariant().Normalize([Text.NormalizationForm]::FormD)
-    $s = -join ($s.ToCharArray() | Where-Object { [Globalization.CharUnicodeInfo]::GetUnicodeCategory($_) -ne 'NonSpacingMark' })
-    $p = @(($s -replace '[^a-z0-9]+', ' ').Split(' ', [StringSplitOptions]::RemoveEmptyEntries))
-    if ($SemNumeros) { $p = @($p | ForEach-Object { if ($Contracoes.ContainsKey($_)) { $Contracoes[$_].Split(' ') } else { $_ } } | Where-Object { $_ -notmatch '^\d+$' -and $_ -notin $NumerosPt }) }
-    $p
-}
+# Get-Palavras vem do GeminiAudio.psm1 (o publicar.ps1 usa a mesma para achar a fala pulada).
 function Get-Wer([string[]] $ref, [string[]] $hip) {
     $n = $ref.Count; $m = $hip.Count; $ant = 0..$m
     for ($i = 1; $i -le $n; $i++) {

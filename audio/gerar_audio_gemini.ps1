@@ -15,6 +15,8 @@
   - cota do dia esgotada: passa para o próximo modelo, que tem cota própria. A ordem é o modelo do roteiro, os
     modelos_reserva dele e depois a lista da skill (Get-ModelosTtsReserva, no GeminiAudio.psm1). Só para, dizendo
     quando a cota volta, depois de todos recusarem. Os pedidos prontos ficam em cache.
+  - o modelo recusou o pedido (HTTP 400 ou 404) ou falhou depois das novas tentativas (5xx), ou a resposta veio sem
+    áudio: passa para o próximo da mesma lista (Get-TipoFalhaVoz), desde o kit 0.55.1. Chave errada e o resto param.
 
   Cache em <Saida>\grupos: refazer só pede o grupo cujo texto, voz ou estilo mudou.
   A chave vem de GEMINI_API_KEY e não é gravada. O texto vai para o Google: sem nome nem valores de cliente.
@@ -135,13 +137,15 @@ foreach ($p in $plano) {
                 ConvertTo-Json | Set-Content -LiteralPath (Join-Path $dirGrupos "$($p.Nome).json") -Encoding utf8
             break
         } catch {
-            if ($_.Exception.GetType().Name -ne 'CotaDiariaEsgotada') { throw }
+            $tipoFalha = Get-TipoFalhaVoz $_.Exception
+            if (-not $tipoFalha) { throw }
             Write-Host ("  {0}" -f $_.Exception.Message)
             $iModelo++
             if ($iModelo -ge $modelos.Count) {
-                throw ("Sem cota hoje em nenhum modelo da lista ({0}). Os grupos prontos ficaram em cache; rode de novo depois que a cota voltar ({1})." -f ($modelos -join ', '), $_.Exception.Volta)
+                if ($tipoFalha -eq 'cota') { throw ("Sem cota hoje em nenhum modelo da lista ({0}). Os grupos prontos ficaram em cache; rode de novo depois que a cota voltar ({1})." -f ($modelos -join ', '), $_.Exception.Volta) }
+                throw ("Nenhum modelo da lista ({0}) atendeu o pedido do grupo {1}. Os grupos prontos ficaram em cache. Último erro: {2}" -f ($modelos -join ', '), $p.Nome, $_.Exception.Message)
             }
-            Write-Host ("  Passando para o modelo reserva {0}, com cota própria." -f $modelos[$iModelo])
+            Write-Host ("  Passando para o modelo reserva {0}{1}." -f $modelos[$iModelo], $(if ($tipoFalha -eq 'cota') { ', com cota própria' } else { ': o anterior falhou num erro que não é de cota' }))
         }
     }
 }

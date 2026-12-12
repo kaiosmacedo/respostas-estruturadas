@@ -118,6 +118,15 @@ function Get-Info429([string] $mensagem) {
     [pscustomobject]@{ Periodo = $periodo; Teto = $teto; EsperaSeg = [math]::Ceiling($espera) }
 }
 
+# Por que um pedido de voz falhou, para quem chamou decidir se passa para o próximo modelo da lista:
+# 'cota' (a do dia acabou), 'modelo' (o modelo recusou o pedido ou falhou depois das novas tentativas: o 400 do
+# 3.1-flash-tts-preview em 10/12, que o 2.5 atendeu) ou $null (o resto, como chave errada, que nenhum modelo resolve).
+function Get-TipoFalhaVoz([Exception] $e) {
+    if ($e.GetType().Name -eq 'CotaDiariaEsgotada') { return 'cota' }
+    if ($e.Message -match '^Falha na API do Gemini \([^,]+, HTTP (400|404|500|502|503|504)\)' -or $e.Message -eq 'A resposta não trouxe áudio.') { return 'modelo' }
+    return $null
+}
+
 # POST na API Interactions. Devolve o objeto da resposta. Trata 429 e erros passageiros.
 function Invoke-Gemini {
     param(
@@ -266,4 +275,76 @@ function Get-DivisasDoGrupo([byte[]] $pcm, [int] $taxa, [int[]] $caracteresPorSl
     [pscustomobject]@{ Duracao = $an.Duracao; Divisas = $divisas }
 }
 
-Export-ModuleMember -Function Get-ModelosTtsReserva, Test-EstiloPorAnotacao, Assert-ModeloGeminiTts, Assert-AudioGemini, Get-ChaveGemini, Get-DiaDaCota, Add-RegistroUso, Get-RegistroUso, Get-UsoDoDia, Wait-IntervaloMinimo, Get-Info429, Invoke-Gemini, Read-Wav, Write-Wav, Get-TrechosSilencio, Get-TrechosMudos, Get-DivisasDoGrupo
+# Palavras de um texto para comparar a fala com o roteiro: minúsculas, sem acento e sem pontuação. -SemNumeros tira as
+# palavras de número e desfaz as contrações, porque a transcrição escreve os números em algarismos.
+$script:NumerosPt = @('zero','um','uma','dois','duas','tres','quatro','cinco','seis','sete','oito','nove','dez','onze','doze','treze','quatorze','catorze','quinze','dezesseis','dezessete','dezoito','dezenove','vinte','trinta','quarenta','cinquenta','sessenta','setenta','oitenta','noventa','cem','cento','duzentos','duzentas','trezentos','trezentas','quatrocentos','quatrocentas','quinhentos','quinhentas','seiscentos','seiscentas','setecentos','setecentas','oitocentos','oitocentas','novecentos','novecentas','mil','milhao','milhoes','ponto','e')
+$script:Contracoes = @{ 'pra' = 'para'; 'pro' = 'para o'; 'ta' = 'esta'; 'to' = 'estou' }
+function Get-Palavras([string] $s, [switch] $SemNumeros) {
+    $s = ($s -replace '<[^>]+>', ' ').ToLowerInvariant().Normalize([Text.NormalizationForm]::FormD)
+    $s = -join ($s.ToCharArray() | Where-Object { [Globalization.CharUnicodeInfo]::GetUnicodeCategory($_) -ne 'NonSpacingMark' })
+    $p = @(($s -replace '[^a-z0-9]+', ' ').Split(' ', [StringSplitOptions]::RemoveEmptyEntries))
+    if ($SemNumeros) { $p = @($p | ForEach-Object { if ($script:Contracoes.ContainsKey($_)) { $script:Contracoes[$_].Split(' ') } else { $_ } } | Where-Object { $_ -notmatch '^\d+$' -and $_ -notin $script:NumerosPt }) }
+    $p
+}
+
+# Alinha as palavras do roteiro com as ditas (distância de edição, com a volta): para cada palavra do roteiro, o índice
+# da palavra dita que ficou no lugar dela (igual ou trocada pela transcrição), ou -1 se ela falta no áudio.
+function Get-Alinhamento([string[]] $ref, [string[]] $hip) {
+    $n = $ref.Count; $m = $hip.Count; $w = $m + 1
+    $d = [int[]]::new(($n + 1) * $w); $de = [byte[]]::new(($n + 1) * $w)   # de: 0 = par (igual ou trocada), 1 = falta no audio, 2 = sobra no audio
+    for ($j = 1; $j -le $m; $j++) { $d[$j] = $j; $de[$j] = 2 }
+    for ($i = 1; $i -le $n; $i++) {
+        $a = ($i - 1) * $w; $b = $i * $w; $r = $ref[$i - 1]
+        $d[$b] = $i; $de[$b] = 1
+        for ($j = 1; $j -le $m; $j++) {
+            $c = $d[$a + $j - 1]; if ($r -cne $hip[$j - 1]) { $c++ }
+            $k = 0
+            if ($d[$a + $j] + 1 -lt $c) { $c = $d[$a + $j] + 1; $k = 1 }
+            if ($d[$b + $j - 1] + 1 -lt $c) { $c = $d[$b + $j - 1] + 1; $k = 2 }
+            $d[$b + $j] = $c; $de[$b + $j] = $k
+        }
+    }
+    $par = [int[]]::new($n); $i = $n; $j = $m
+    while ($i -gt 0) {
+        switch ($de[$i * $w + $j]) {
+            0 { $i--; $j--; $par[$i] = $j }
+            1 { $i--; $par[$i] = -1 }
+            2 { $j-- }
+        }
+    }
+    , $par
+}
+
+# Fala do roteiro que ficou sem voz. Em 12/12/2026 o Gemini deixou de fora as 69 palavras de um slide, o wer total (0,179)
+# ficou abaixo do alerta e o vídeo mostrou o slide por 1,3 s. Devolve cada slide que perdeu mais da metade das palavras,
+# ou ao menos metade de uma sequência de -MinSequencia palavras do roteiro seguidas sem voz (a ponta que encosta no slide
+# vizinho não conta), com o começo do trecho que faltou.
+# ponytail: slide de menos de 4 palavras que sumiu inteiro passa; repetição sem pulo fica com o alerta do wer total.
+function Get-FalasPuladas($Segmentos, [string] $Transcricao, [int] $MinSequencia = 12) {
+    $ref = [Collections.Generic.List[string]]::new(); $slideDe = [Collections.Generic.List[int]]::new()
+    foreach ($s in @($Segmentos)) { foreach ($p in @(Get-Palavras ([string]$s.texto) -SemNumeros)) { $ref.Add($p); $slideDe.Add([int]$s.slide) } }
+    if (-not $ref.Count) { return }
+    $r = $ref.ToArray(); $h = @(Get-Palavras $Transcricao -SemNumeros)
+    $par = Get-Alinhamento $r $h
+    # dita = alinhada com uma palavra igual: a voz que repete outro trecho no lugar do slide nao conta como fala dele
+    $dita = [bool[]]::new($r.Count); for ($x = 0; $x -lt $r.Count; $x++) { $dita[$x] = $par[$x] -ge 0 -and $r[$x] -ceq $h[$par[$x]] }
+    $total = @{}; $falta = @{}; $inicio = @{}; $longa = @{}   # por slide; inicio: onde comeca o trecho sem voz que ele perdeu
+    for ($x = $r.Count - 1; $x -ge 0; $x--) { $sl = $slideDe[$x]; $total[$sl] = 1 + $total[$sl]; if (-not $dita[$x]) { $falta[$sl] = 1 + $falta[$sl]; $inicio[$sl] = $x } }
+    $k = 0
+    while ($k -lt $r.Count) {
+        if ($dita[$k]) { $k++; continue }
+        $a = $k; while ($k -lt $r.Count -and -not $dita[$k]) { $k++ }
+        if ($k - $a -lt $MinSequencia) { continue }
+        $parte = @{}; for ($x = $a; $x -lt $k; $x++) { $parte[$slideDe[$x]] = 1 + $parte[$slideDe[$x]] }
+        for ($x = $a; $x -lt $k; $x++) { $sl = $slideDe[$x]; if ($parte[$sl] * 2 -ge $MinSequencia -and -not $longa[$sl]) { $longa[$sl] = $true; $inicio[$sl] = $x } }
+    }
+    foreach ($s in @($Segmentos)) {
+        $sl = [int]$s.slide; $f = [int]$falta[$sl]
+        if ($longa[$sl] -or ($f -ge 4 -and $f * 2 -gt [int]$total[$sl])) {
+            $x = $inicio[$sl]
+            [pscustomobject]@{ Slide = $sl; Palavras = [int]$total[$sl]; SemVoz = $f; Trecho = $r[$x..([math]::Min($x + 5, $r.Count - 1))] -join ' ' }
+        }
+    }
+}
+
+Export-ModuleMember -Function Get-ModelosTtsReserva, Get-TipoFalhaVoz, Test-EstiloPorAnotacao, Assert-ModeloGeminiTts, Assert-AudioGemini, Get-ChaveGemini, Get-DiaDaCota, Add-RegistroUso, Get-RegistroUso, Get-UsoDoDia, Wait-IntervaloMinimo, Get-Info429, Invoke-Gemini, Read-Wav, Write-Wav, Get-TrechosSilencio, Get-TrechosMudos, Get-DivisasDoGrupo, Get-Palavras, Get-Alinhamento, Get-FalasPuladas

@@ -292,10 +292,74 @@ $tom = [byte[]]::new(8000 * 2 * 6); for ($j = 1; $j -lt $tom.Length; $j += 2) { 
 $furo = [byte[]]$tom.Clone(); [Array]::Clear($furo, 8000 * 2 * 2, 8000 * 2 * 2)
 $m = @(Get-TrechosMudos $tom $furo 8000)
 if ($m.Count -ne 1 -or [math]::Abs($m[0].Inicio - 2) -gt 0.1 -or [math]::Abs($m[0].Fim - 4) -gt 0.1 -or @(Get-TrechosMudos $tom $tom 8000).Count) { throw 'O trecho mudo de 2 a 4 s deveria ser achado, e so ele.' }
+# a troca de modelo: cota e falha do modelo passam para o proximo da lista; chave errada para
+$casosFalha = @(
+    @{ e = [Exception]::new('Falha na API do Gemini (gemini-3.1-flash-tts-preview, HTTP 400): Request contains an invalid argument.'); esperado = 'modelo' },
+    @{ e = [Exception]::new('Falha na API do Gemini (gemini-3.8-flash-tts, HTTP 503): The model is overloaded.'); esperado = 'modelo' },
+    @{ e = [Exception]::new('A resposta não trouxe áudio.'); esperado = 'modelo' },
+    @{ e = [Exception]::new('Falha na API do Gemini (gemini-3.8-flash-tts, HTTP 403): API key not valid.'); esperado = $null },
+    @{ e = [Exception]::new('Falha na API do Gemini (gemini-3.8-flash-tts, HTTP ): tempo esgotado'); esperado = $null }
+)
+foreach ($c in $casosFalha) { $tipo = Get-TipoFalhaVoz $c.e; if ($tipo -ne $c.esperado) { throw "Troca de modelo: '$($c.e.Message)' deu '$tipo', esperado '$($c.esperado)'." } }
+$cotaFalsa = & (Get-Module GeminiAudio) { [CotaDiariaEsgotada]::new('m', 10, '13/12 05:00', 'cota') }
+if ((Get-TipoFalhaVoz $cotaFalsa) -ne 'cota') { throw 'A cota do dia esgotada deveria passar para o proximo modelo.' }
+
+# Fala pulada (12/12/2026: a voz deixou de fora as 69 palavras do slide 5 de 12, wer total 0,179, e o resultado saiu OK).
+# Roteiro falso de 12 slides (25 palavras cada, o 5 com 69) e transcricoes falsas, com uma palavra em 7 trocada pela
+# transcricao: sem o slide 5, so ele e apontado; 14 palavras seguidas sem voz entre o 3 e o 4 apontam os dois; a fala
+# inteira, com trocas, uma palavra a menos e um trecho repetido, passa.
+$comuns = 'o', 'que', 'a', 'de', 'para', 'com', 'na', 'voz', 'do', 'tela'
+$segsF = @(1..12 | ForEach-Object { $sl = $_; [pscustomobject]@{ slide = $sl; titulo = "Slide $sl"; texto = (@(1..$(if ($sl -eq 5) { 69 } else { 25 }) | ForEach-Object { if ($_ % 3) { "t${sl}p$_" } else { $comuns[($_ + $sl) % 10] } }) -join ' ') } })
+$falada = { param([int[]] $sem, [int] $de = 0, [int] $ate = -1)   # as palavras ditas: sem os slides $sem e sem as de indice $de a $ate
+    $p = @($segsF | Where-Object { $_.slide -notin $sem } | ForEach-Object { $_.texto -split ' ' })
+    $i = 0; @($p | ForEach-Object { $i++; if ($i - 1 -lt $de -or $i - 1 -gt $ate) { if ($i % 7) { $_ } else { 'ruido' } } }) -join ' ' }
+$apontados = { param($tx) (@(Get-FalasPuladas $segsF $tx) | ForEach-Object { $_.Slide }) -join ',' }
+$p5 = @(Get-FalasPuladas $segsF (& $falada @(5)))
+if (($p5.Slide -join ',') -ne '5' -or $p5[0].SemVoz -lt 60) { throw "Sem a fala do slide 5, so ele deveria ser apontado, com quase todas as palavras sem voz. Saiu: $($p5 | Out-String)" }
+$fim3 = 3 * 25 - 7
+if ((& $apontados (& $falada @() $fim3 ($fim3 + 13))) -ne '3,4') { throw '14 palavras seguidas sem voz (7 no fim do slide 3 e 7 no comeco do 4) deveriam apontar os slides 3 e 4.' }
+$boa = (& $falada @() 40 40) + ' ' + ((@((& $falada @()) -split ' ') | Select-Object -First 10) -join ' ')
+if (& $apontados $boa) { throw "A fala inteira, com trocas da transcricao, uma palavra a menos e um trecho repetido, nao deveria apontar slide. Apontou: $(& $apontados $boa)" }
+# No publicar.ps1, com o publicar_audio.ps1 trocado por um dublê (sem API): o slide pulado vira RESULT: REFAZER (saida 3),
+# com o ALERTA do slide 5; o pedido de voz dele (G01) sai do cache e o -CopiarPara nao recebe nada. A fala boa sai OK.
+$sk = Join-Path $tmp 'pulo'; New-Item -ItemType Directory -Force -Path (Join-Path $sk 'audio') | Out-Null
+Copy-Item -LiteralPath (Join-Path $aqui 'publicar.ps1') -Destination $sk
+Copy-Item -LiteralPath (Join-Path $aqui 'audio\GeminiAudio.psm1') -Destination (Join-Path $sk 'audio')
+@'
+param([string] $Roteiro, [string] $Saida)
+Import-Module (Join-Path $PSScriptRoot 'GeminiAudio.psm1') -Force
+$rot = Get-Content -LiteralPath $Roteiro -Raw -Encoding utf8 | ConvertFrom-Json
+New-Item -ItemType Directory -Force -Path (Join-Path $Saida 'grupos') | Out-Null
+foreach ($g in 'G01', 'G02') { $null = Write-Wav (Join-Path $Saida "grupos\$g.wav") 1 24000 16 ([byte[]]::new(48)); '{}' | Set-Content -LiteralPath (Join-Path $Saida "grupos\$g.json") }
+$wav = "$($rot.titulo).wav"; $null = Write-Wav (Join-Path $Saida $wav) 1 24000 16 ([byte[]]::new(4800))
+$m4a = Join-Path $Saida "$($rot.titulo).m4a"; [IO.File]::WriteAllBytes($m4a, [byte[]](1, 2, 3))
+[ordered]@{ provedor = 'gemini'; api = 'https://generativelanguage.googleapis.com/v1beta/interactions'; interacoes = @('fixture-sem-chamada-externa'); modelos = @('gemini-3.8-flash-tts')
+    arquivo = $wav; sha256 = (Get-FileHash -LiteralPath (Join-Path $Saida $wav) -Algorithm SHA256).Hash.ToLowerInvariant(); m4a_sha256 = (Get-FileHash -LiteralPath $m4a -Algorithm SHA256).Hash.ToLowerInvariant()
+    slides = @($rot.segmentos | ForEach-Object { [ordered]@{ slide = $_.slide; grupo = $(if ($_.slide -le 8) { 'G01' } else { 'G02' }) } }) } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $Saida 'manifesto-audio.json') -Encoding utf8
+[ordered]@{ transcricao = [ordered]@{ wer = 0.179; transcricao = (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'fala.txt') -Raw -Encoding utf8) } } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $Saida 'conferencia-audio.json') -Encoding utf8
+'Áudio: 04:30, 2 pedido(s), modelos gemini-3.8-flash-tts.'
+'Conferência: Transcrição: wer 0,179, sem números 0,170; diferenças: (dublê do teste)'
+exit 0
+'@ | Set-Content -LiteralPath (Join-Path $sk 'audio\publicar_audio.ps1') -Encoding utf8
+[ordered]@{ titulo = 'Teste da fala pulada'; nivel = 'alto'; modelo = 'gemini-3.8-flash-tts'; voz = 'Kore'; segmentos = $segsF } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $sk 'pulo.json') -Encoding utf8
+$chaveAntes = $env:GEMINI_API_KEY; $env:GEMINI_API_KEY = 'fixture-sem-chamada-externa'; $codigos = @{}
+try {
+    foreach ($caso in @(@{ n = 'pulado'; fala = (& $falada @(5)) }, @{ n = 'inteiro'; fala = $boa })) {
+        Set-Content -LiteralPath (Join-Path $sk 'audio\fala.txt') -Value $caso.fala -Encoding utf8
+        & pwsh -NoProfile -File (Join-Path $sk 'publicar.ps1') -Roteiro (Join-Path $sk 'pulo.json') -Saida (Join-Path $sk $caso.n) -Saidas audio -CopiarPara (Join-Path $sk "$($caso.n)-cofre") | Out-Null
+        $codigos[$caso.n] = $LASTEXITCODE
+    }
+} finally { $env:GEMINI_API_KEY = $chaveAntes }
+$pul = @(Get-Content -LiteralPath (Join-Path $sk 'pulado\resultado.txt') -Encoding utf8); $int = @(Get-Content -LiteralPath (Join-Path $sk 'inteiro\resultado.txt') -Encoding utf8)
+if ($codigos.pulado -ne 3 -or $codigos.inteiro -ne 0) { throw "O publicar.ps1 deveria sair com 3 no slide pulado e 0 na fala inteira; saiu com $($codigos.pulado) e $($codigos.inteiro)." }
+if ($pul[0] -ne 'RESULT: REFAZER (a voz pulou o slide 5)' -or -not ($pul -match '^ALERTA: a voz pulou a fala do roteiro: slide 5 \(') -or ($pul -match 'slide (?!5 )\d+ \(') -or -not ($pul -match '^REFAZER: o pedido de voz G01 ')) { throw "Sem a fala do slide 5, o resultado deveria ser REFAZER com o ALERTA do slide 5 e o pedido G01. Saiu: $($pul -join ' | ')" }
+if ((Test-Path (Join-Path $sk 'pulado\audio\grupos\G01.json')) -or -not (Test-Path (Join-Path $sk 'pulado\audio\grupos\G02.json'))) { throw 'O pedido de voz do slide pulado (G01) deveria sair do cache, e so ele.' }
+if (Test-Path (Join-Path $sk 'pulado-cofre')) { throw 'Com REFAZER, o -CopiarPara nao deveria receber nada.' }
+if ($int[0] -ne 'RESULT: OK' -or ($int -match '^(ALERTA|REFAZER)') -or -not (Test-Path (Join-Path $sk 'inteiro-cofre\Teste da fala pulada.m4a'))) { throw "A fala inteira deveria sair OK, sem ALERTA, e ir para o -CopiarPara. Saiu: $($int -join ' | ')" }
 
 if (-not ([IO.Path]::GetFullPath($tmp)).StartsWith([IO.Path]::GetTempPath(), [StringComparison]::OrdinalIgnoreCase) -or [IO.Path]::GetFileName($tmp) -notlike 'kit-teste-*') { throw 'Caminho temporário inválido para limpeza.' }
 Remove-Item -LiteralPath $tmp -Recurse -Force
 & pwsh -NoProfile -File (Join-Path $aqui 'testar_origem_audio.ps1')
 if ($LASTEXITCODE -ne 0) { throw 'A validação da origem Gemini falhou.' }
 $extra = if ($feitos) { ', ' + ($feitos -join ', ') } else { '' }
-'OK: exemplo gerado (PDF e nota), 9 slides aceitos, slide com conteudo demais recusado, nivel alto (PDF, nota completa e estouro recusado), modo continuacao (exemplo aceito; decisao sem o caso ou sem a resposta pronta, duvida sem a pergunta e, no padrao, tela sem o visual do alto recusadas), nivel estudo (nomes antes do video, Teste-se no fim, revisao; sem glossario e fora da trilha recusados), focos (marcadores, quadros, alvo errado e bloco nunca aceso recusados), video do exemplo (cortes na grade, barra de avanco), apresentacao pronta (pagina por segmento, contagem e foco recusados, video), tema inexistente recusado, bloco imagem (e arquivo inexistente recusado), um slide alto num roteiro padrao (e nivel errado recusado), capa longa e fala longa recusadas, saidas escolhidas (so o PDF, so a nota pelo roteiro e sem voz, saida errada, -SemAudio com video e video sem voz recusados), instalador de dois cliques (ASCII e CRLF, sem rotulo, abre no 5.1, recusa sem teclado), mensagem do Chat igual no README e no guia, mensagem da chave impressa pelo script, trecho mudo achado' + $extra + '.'
+'OK: exemplo gerado (PDF e nota), 9 slides aceitos, slide com conteudo demais recusado, nivel alto (PDF, nota completa e estouro recusado), modo continuacao (exemplo aceito; decisao sem o caso ou sem a resposta pronta, duvida sem a pergunta e, no padrao, tela sem o visual do alto recusadas), nivel estudo (nomes antes do video, Teste-se no fim, revisao; sem glossario e fora da trilha recusados), focos (marcadores, quadros, alvo errado e bloco nunca aceso recusados), video do exemplo (cortes na grade, barra de avanco), apresentacao pronta (pagina por segmento, contagem e foco recusados, video), tema inexistente recusado, bloco imagem (e arquivo inexistente recusado), um slide alto num roteiro padrao (e nivel errado recusado), capa longa e fala longa recusadas, saidas escolhidas (so o PDF, so a nota pelo roteiro e sem voz, saida errada, -SemAudio com video e video sem voz recusados), instalador de dois cliques (ASCII e CRLF, sem rotulo, abre no 5.1, recusa sem teclado), mensagem do Chat igual no README e no guia, mensagem da chave impressa pelo script, trecho mudo achado, troca de modelo na cota e na falha do modelo (chave errada para), fala pulada (o slide sem voz e a sequencia longa apontados, a fala boa passa; no publicar, REFAZER sem video nem copia e o pedido de voz fora do cache)' + $extra + '.'

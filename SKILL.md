@@ -130,7 +130,9 @@ Quando a pessoa já tem o deck (PowerPoint, Canva, Google Slides), não refaça 
 
 ## 3. Leia só o `resultado.txt` da pasta de saída
 
-A primeira linha é `RESULT: OK`, `PARCIAL` (o PDF saiu, o áudio não) ou `FALHOU`; as seguintes dizem onde está cada arquivo e o que deu errado. Não abra os logs se deu `OK`.
+A primeira linha é `RESULT: OK`, `REFAZER` (a voz pulou a fala de um slide), `PARCIAL` (o PDF saiu, o áudio não) ou `FALHOU`; as seguintes dizem onde está cada arquivo e o que deu errado. Não abra os logs se deu `OK`.
+
+**`REFAZER`: refaça antes de mandar, sem perguntar.** A voz do Gemini às vezes deixa de fora a fala de um slide inteiro, e o vídeo mostraria o slide calado. O `ALERTA:` diz o slide e o começo do trecho sem voz, e o pedido de voz dele já saiu do cache; nada foi para o vídeo nem para a conversa. Reescreva a frase em que a voz parou (o fim do slide anterior ao pulado, ou o começo dele) e rode o mesmo comando: só esse pedido volta ao Gemini. Repita até sair `RESULT: OK`; se o mesmo slide cair três vezes, mostre o `ALERTA:` à pessoa.
 
 Depois, sem esperar o pedido, mande o vídeo e o PDF da linha `Para a conversa:` para a conversa (no app do Claude, pela ferramenta `SendUserFile`, com `display: render`, para o vídeo tocar ali; sem ela, dê o caminho e peça dois cliques) e feche com os caminhos do PDF, do vídeo, do áudio e da nota.
 

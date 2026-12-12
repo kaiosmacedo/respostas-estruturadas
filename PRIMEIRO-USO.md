@@ -146,6 +146,7 @@ Leia só o `resultado.txt` da pasta de saída (a do `-Saida` no comando do víde
 
   Junto, a mensagem abaixo, com o caminho da pasta que o resultado traz. (Nota para você: em computador da empresa, Documentos costuma estar dentro do OneDrive; use o caminho do resultado, não `Documentos\...`.)
 - `RESULT: OK` com `Video: nao gerado`: o PDF e o áudio valem; mande os dois, com o motivo numa linha, e siga com a mensagem.
+- `REFAZER`: a voz pulou a fala de um slide, e o vídeo não foi montado. Rode o mesmo comando mais uma vez, em segundo plano, sem avisar: o pedido que falhou já saiu do cache, e só ele volta ao Gemini. Se vier `REFAZER` de novo, siga como no `PARCIAL`, com o `ALERTA:` como motivo.
 - `PARCIAL` ou `FALHOU`: diga o motivo numa frase. Se for a voz (cota, chave, rede), **não troque o Gemini por outra voz**: diga que a cota volta às 5h da manhã (horário de Brasília) e mostre o PDF, se saiu.
 
 ```markdown

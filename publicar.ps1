@@ -169,10 +169,22 @@ try {
                 # wer alto com RESULT OK: em 08/12/2026 a voz voltou ao slide 1 no meio de um pedido (wer 0,496, 6 min contra 4:30)
                 $wer = $log | Where-Object { $_ -match '^Confer.ncia:.*\bwer (\d+[,.]\d+)' } | ForEach-Object { [double]($Matches[1] -replace ',', '.') } | Select-Object -First 1
                 if ($null -ne $wer -and $wer -gt 0.25) { $linhas.Add(("ALERTA: a transcricao diverge do roteiro (wer {0:0.000}; o bom fica perto de 0,08). A voz pode ter repetido ou pulado um trecho: ache o ponto nas palavras de audio\conferencia-audio.json, reescreva a frase dali e rode de novo." -f $wer)) }
+                # fala pulada com o wer total baixo: em 12/12/2026 a voz deixou de fora as 69 palavras de um slide (wer 0,179, sem
+                # alerta) e o video mostrou o slide por 1,3 s. Slide sem voz e refazer: o pedido de voz dele sai do cache, e o
+                # video, o cofre e a conversa nao recebem nada.
+                $conf = Get-Content -LiteralPath (Join-Path $saidaAudio 'conferencia-audio.json') -Raw -Encoding utf8 | ConvertFrom-Json
+                $puladas = @(if ($conf.transcricao) { Get-FalasPuladas $segs ([string]$conf.transcricao.transcricao) })
+                if ($puladas.Count) {
+                    $linhas.Add('ALERTA: a voz pulou a fala do roteiro: ' + (($puladas | ForEach-Object { "slide $($_.Slide) ($($_.SemVoz) de $($_.Palavras) palavras sem voz, a partir de `"$($_.Trecho)`")" }) -join '; ') + '. O video mostraria o slide sem a fala.')
+                    $ruins = @($man.slides | Where-Object { [int]$_.slide -in @($puladas | ForEach-Object Slide) } | ForEach-Object { $_.grupo } | Select-Object -Unique)
+                    foreach ($g in $ruins) { Remove-Item -LiteralPath (Join-Path $saidaAudio "grupos\$g.json"), (Join-Path $saidaAudio "grupos\$g.wav") -ErrorAction SilentlyContinue }
+                    $linhas.Add("REFAZER: o pedido de voz $($ruins -join ', ') saiu do cache. Reescreva a frase em que a voz parou (o fim do slide anterior ao pulado, ou o comeco dele) e rode o mesmo comando: so esse pedido volta ao Gemini. Nao mande nada antes de um resultado OK; o video, o cofre e a conversa nao receberam nada.")
+                    $estado = "REFAZER (a voz pulou o slide $(($puladas | ForEach-Object Slide) -join ', '))"; $codigo = 3
+                }
                 if ($m4a) { $linhas.Add("M4A: $m4a") }
                 # ---- video (pasta video): cada slide na tela durante a fala dele, com o foco no bloco que a fala trata.
                 # Se falhar, o PDF e o audio continuam valendo.
-                if ($quer -contains 'video') {
+                if ($quer -contains 'video' -and $codigo -ne 3) {
                     $mp4 = Join-Path $Saida "$($rot.titulo).mp4"
                     # O video sai do WAV conferido, nao do M4A: com o M4A o montador do Windows ja deixou a voz muda durante um quadro.
                     $logV = @(& $pwsh -NoProfile -ExecutionPolicy Bypass -File (Join-Path $aqui 'video\publicar_video.ps1') -Roteiro $usado -Quadros $pdfQuadros -Audio (Join-Path $saidaAudio $man.arquivo) -Manifesto $manPath -Saida $mp4 2>&1 | ForEach-Object { "$_" })
@@ -281,14 +293,14 @@ try {
     # o video era a unica saida e nao saiu: nada foi entregue (com outras saidas, elas continuam valendo e o resultado e OK)
     if ($quer -contains 'video' -and -not $mp4 -and $codigo -eq 0 -and -not ($pdf -or $m4a -or $notaPath)) { $estado = 'PARCIAL (video nao gerado)'; $codigo = 2 }
 
-    if ($CopiarPara) {
+    if ($CopiarPara -and $codigo -ne 3) {
         New-Item -ItemType Directory -Force -Path $CopiarPara | Out-Null
         foreach ($f in @($pdf, $m4a, $mp4, $notaPath) | Where-Object { $_ }) { Copy-Item -LiteralPath $f -Destination $CopiarPara -Force }
         $linhas.Add("Copiado para: $CopiarPara")
     }
     # o video toca no corpo da conversa (04/12/2026): o card do app so toca o que esta dentro da pasta da
     # conversa (mandado do cofre, vira so um card). Copia para <conversa>\.claude\video, fora do git, e da o caminho a mandar
-    if ($Conversa -and ($mp4 -or $pdf)) {
+    if ($Conversa -and ($mp4 -or $pdf) -and $codigo -ne 3) {
         $dv = Join-Path $Conversa '.claude\video'
         New-Item -ItemType Directory -Force -Path $dv | Out-Null
         Set-Content -LiteralPath (Join-Path $dv '.gitignore') -Value '*' -Encoding utf8

@@ -214,7 +214,7 @@ if ($pronto -and $pwshExe) {
                 Start-Process -FilePath $mp4
             }
             else {
-                $motivo = @($res | Select-Object -Skip 1 | Where-Object { $_ -match '^(Video|Audio|Erro|Motivo)' })
+                $motivo = @($res | Select-Object -Skip 1 | Where-Object { $_ -match '^(Video|Audio|Erro|Motivo|ALERTA|REFAZER)' })
                 Diz "O video nao saiu ($(if ($res.Count) { $res[0] } else { 'sem resultado.txt' }))." Yellow
                 $motivo | ForEach-Object { Diz $_ Yellow }
                 if ($pdf -and (Test-Path -LiteralPath $pdf)) { Diz 'O PDF saiu: abrindo.'; Start-Process -FilePath $pdf }

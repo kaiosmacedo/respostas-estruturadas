@@ -32,32 +32,16 @@ function Normal([string] $w) {
     $w = $w.ToLowerInvariant().Normalize([Text.NormalizationForm]::FormD)
     (-join ($w.ToCharArray() | Where-Object { [Globalization.CharUnicodeInfo]::GetUnicodeCategory($_) -ne 'NonSpacingMark' })) -replace '[^a-z0-9]', ''
 }
-# Inicio de cada palavra do roteiro: alinha as palavras do roteiro com as ditas (distancia de edicao, com a volta). A palavra
+# Inicio de cada palavra do roteiro, pelo alinhamento com as ditas (Get-Alinhamento, no GeminiAudio.psm1). A palavra
 # que a transcricao escreveu diferente ("Anthropic" -> "antropic") fica com o tempo da que a substituiu; a que nao aparece,
 # com o da seguinte. Devolve $null se menos de 80% das palavras casarem: transcricao que nao e desta fala nao serve.
 function TempoDasPalavras([string[]] $ref, [object[]] $ditas) {
     $hip = @($ditas | ForEach-Object { Normal ([string]$_.w) })
-    $n = $ref.Count; $m = $hip.Count; $w = $m + 1
-    $d = [int[]]::new(($n + 1) * $w); $de = [byte[]]::new(($n + 1) * $w)   # de: 0 = par (igual ou trocada), 1 = falta no audio, 2 = sobra no audio
-    for ($j = 1; $j -le $m; $j++) { $d[$j] = $j; $de[$j] = 2 }
-    for ($i = 1; $i -le $n; $i++) {
-        $a = ($i - 1) * $w; $b = $i * $w; $r = $ref[$i - 1]
-        $d[$b] = $i; $de[$b] = 1
-        for ($j = 1; $j -le $m; $j++) {
-            $c = $d[$a + $j - 1]; if ($r -cne $hip[$j - 1]) { $c++ }
-            $k = 0
-            if ($d[$a + $j] + 1 -lt $c) { $c = $d[$a + $j] + 1; $k = 1 }
-            if ($d[$b + $j - 1] + 1 -lt $c) { $c = $d[$b + $j - 1] + 1; $k = 2 }
-            $d[$b + $j] = $c; $de[$b + $j] = $k
-        }
-    }
-    $t = [double[]]::new($n); $iguais = 0; $i = $n; $j = $m
-    while ($i -gt 0) {
-        switch ($de[$i * $w + $j]) {
-            0 { $t[$i - 1] = [double]$ditas[$j - 1].s; if ($ref[$i - 1] -ceq $hip[$j - 1]) { $iguais++ }; $i--; $j-- }
-            1 { $t[$i - 1] = [double]::NaN; $i-- }
-            2 { $j-- }
-        }
+    $par = Get-Alinhamento $ref $hip
+    $n = $ref.Count; $t = [double[]]::new($n); $iguais = 0
+    for ($i = 0; $i -lt $n; $i++) {
+        $j = $par[$i]
+        if ($j -lt 0) { $t[$i] = [double]::NaN } else { $t[$i] = [double]$ditas[$j].s; if ($ref[$i] -ceq $hip[$j]) { $iguais++ } }
     }
     if ($iguais -lt 0.8 * $n) { return $null }
     $prox = [double]::NaN
