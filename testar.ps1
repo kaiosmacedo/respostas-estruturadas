@@ -286,6 +286,40 @@ $encAntes = [Console]::OutputEncoding; [Console]::OutputEncoding = [Text.UTF8Enc
 try { $msgChave = (& powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $pac 'guardar-chave.ps1') -Mensagem) -join "`n" } finally { [Console]::OutputEncoding = $encAntes }
 if ($msgChave -notmatch '^MENSAGEM PARA A PESSOA' -or $msgChave -notmatch 'Create API key' -or $msgChave -notmatch 'FIM DA MENSAGEM$' -or -not $msgChave.Contains('Não precisa me avisar')) { throw 'O guardar-chave.ps1 -Mensagem deveria imprimir a mensagem do passo 3 do PRIMEIRO-USO, com os acentos.' }
 
+# O instalador sem opcao leva do zero ate pronto e cada parada traz a mensagem para a pessoa e o comando seguinte (21/12/2026: o
+# Claude de uma pessoa leiga rodou sem opcao, que so copiava, e ela ficou sem passo a passo). O instalar e o guardar-chave de verdade,
+# no 5.1, com a conferencia e o publicar falsos, sem abrir navegador nem janela e com a pasta temporaria do teste.
+$dirInst = Join-Path $tmp 'instalador'; $pacFalso = Join-Path $dirInst 'pacote'; $tempInst = Join-Path $dirInst 'temp'; $boasInst = Join-Path $dirInst 'boas'
+New-Item -ItemType Directory -Force -Path (Join-Path $pacFalso 'audio'), (Join-Path $pacFalso 'video'), $tempInst | Out-Null
+foreach ($f in 'instalar.ps1', 'guardar-chave.ps1', 'PRIMEIRO-USO.md') { Copy-Item -LiteralPath (Join-Path $pac $f) -Destination $pacFalso }
+foreach ($f in 'SKILL.md', 'audio\GeminiAudio.psm1', 'video\gerar_video.ps1', 'primeiro-uso.roteiro.json') { Set-Content -LiteralPath (Join-Path $pacFalso $f) -Value '' }
+Set-Content -LiteralPath (Join-Path $pacFalso 'conferir.ps1') -Value 'param([switch] $TestarChave)', '"[falta] algo"', '$env:TESTE_CONFERIR'
+Set-Content -LiteralPath (Join-Path $pacFalso 'publicar.ps1') -Value 'param($Roteiro, $Saida, $Conversa)', 'New-Item -ItemType Directory -Force $Saida | Out-Null; $r = Join-Path $Saida "resultado.txt"',
+    'if ($env:TESTE_CONFERIR -eq "cota") { "RESULT: PARCIAL", "Audio: sem cota" | Set-Content $r } elseif (Test-Path $r) { "RESULT: OK", "Video: C:\x\boas.mp4 (1 MB)" | Set-Content $r } else { "RESULT: REFAZER" | Set-Content $r }'
+$rodarInst = {
+    param([string] $conferencia, [string] $comando)
+    $antes = $env:TEMP, $env:TMP, [Console]::OutputEncoding
+    $env:TEMP = $env:TMP = $tempInst; $env:TESTE_CONFERIR = $conferencia; [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+    try { (& powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "function global:Start-Process([switch] `$PassThru) { if (`$PassThru) { [pscustomobject]@{ Id = 0 } } }; Set-Location '$pacFalso'; & $comando; exit `$LASTEXITCODE") -join "`n" }
+    finally { $env:TEMP, $env:TMP = $antes[0, 1]; [Console]::OutputEncoding = $antes[2]; Remove-Item Env:TESTE_CONFERIR }
+}
+$skInst = Join-Path $dirInst 'skills'; $ondeInst = "-Destino '$skInst' -SemCodex -Conversa 'C:\minha conversa'"
+foreach ($c in @(
+        @{ n = 'falta a chave'; conf = 'FALTA: chave'; cmd = ".\instalar.ps1 $ondeInst"; sai = 0; quer = 'Create API key[\s\S]*FIM DA MENSAGEM\nPROXIMO: .*-Status -Esperar 540 -Conversa "C:\\minha conversa"[\s\S]*\nCHAVE: [^\n]*$' }
+        @{ n = 'tudo pronto'; conf = 'PRONTO'; cmd = ".\instalar.ps1 $ondeInst"; sai = 0; quer = 'PROXIMO: .*-BoasVindas -Conversa "C:\\minha conversa"\nPRONTO$' }
+        @{ n = 'opcao antiga'; conf = 'PRONTO'; cmd = ".\instalar.ps1 -Preparar $ondeInst"; sai = 0; quer = '\nPRONTO$' }
+        @{ n = 'falta o PowerShell 7'; conf = 'FALTA: powershell7, chave'; cmd = ".\instalar.ps1 $ondeInst"; sai = 1; quer = '\*\*Obter\*\*[\s\S]*\nPROXIMO: [^\n]*instalar\.ps1"[^\n]*\nFALTA: powershell7' }
+        @{ n = 'so copiar'; conf = 'FALTA: chave'; cmd = ".\instalar.ps1 -SoCopiar $ondeInst"; sai = 0; quer = 'A primeira parte está feita[\s\S]*\nPROXIMO: [^\n]*instalar\.ps1"[^\n]*\nFALTA: preparar' }
+        @{ n = 'boas-vindas, com um REFAZER'; conf = ''; cmd = ".\instalar.ps1 -BoasVindas -Boas '$boasInst'"; sai = 0; quer = "RESULT: OK[\s\S]*PROXIMO: [\s\S]*Este é o seu primeiro vídeo[\s\S]*$([regex]::Escape($boasInst))" }
+        @{ n = 'boas-vindas sem cota'; conf = 'cota'; cmd = ".\instalar.ps1 -BoasVindas -Boas '$boasInst'"; sai = 1; quer = 'RESULT: PARCIAL[\s\S]*mas a voz não saiu agora' })) {
+    if (Test-Path -LiteralPath $skInst) { Remove-Item -LiteralPath $skInst -Recurse -Force }   # senao a copia anterior iria para o LOCALAPPDATA de verdade
+    $saiu = & $rodarInst $c.conf $c.cmd
+    if ($LASTEXITCODE -ne $c.sai -or $saiu -notmatch $c.quer) { throw "Instalador, caso '$($c.n)' (saida $LASTEXITCODE): $saiu" }
+}
+Set-Content -LiteralPath (Join-Path $tempInst 'respostas-estruturadas-chave.json') -Value '{ "resultado": "guardada", "modelos_tts": 4 }'
+$saiu = & $rodarInst '' ".\guardar-chave.ps1 -Status -Conversa 'C:\minha conversa'"
+if ($saiu -notmatch '^OK: [\s\S]*\nPROXIMO: .*instalar\.ps1" -BoasVindas -Conversa "C:\\minha conversa"$') { throw "Com a chave guardada, o -Status deveria trazer o comando do video de boas-vindas: $saiu" }
+
 # Voz muda no video: 2 s zerados numa copia de um tom sao achados; a copia igual passa. (O video e recusado por isto.)
 Import-Module (Join-Path $aqui 'audio\GeminiAudio.psm1') -Force
 $tom = [byte[]]::new(8000 * 2 * 6); for ($j = 1; $j -lt $tom.Length; $j += 2) { $tom[$j] = if (($j -shr 5) % 2) { 0x20 } else { 0xE0 } }

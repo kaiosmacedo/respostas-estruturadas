@@ -1,25 +1,33 @@
 # Primeiro uso da skill respostas-estruturadas
 
-Este arquivo é para o agente (Claude Code ou Codex). A pessoa mandou uma frase só, algo como "Instala a skill respostas-estruturadas para mim" (com o link do GitHub ou o ZIP nos Downloads), ou só colou o link. Ela espera que você faça o resto. **O objetivo é atrito zero:** ela responde um "sim", cola a chave do Google numa janela e vê o vídeo de boas-vindas, tudo **nesta mesma conversa**. Se o pedido veio no meio de outro trabalho, junto com uma tarefa ("baixa essa skill e usa para..."), siga a seção **Quando a pessoa já tem uma tarefa**, mais abaixo.
+Este arquivo é para o agente (Claude Code ou Codex). A pessoa mandou uma frase só, algo como "Instala essa skill para mim" (com o link do GitHub ou o ZIP nos Downloads), ou só colou o link. Ela espera que você faça o resto. **O objetivo é ir do zero ao primeiro vídeo na mesma conversa:** ela responde um "sim", cola um código do Google numa janela e vê o vídeo de boas-vindas. Se o pedido veio junto com uma tarefa ("baixa essa skill e usa para..."), siga a seção **Quando a pessoa já tem uma tarefa**, mais abaixo.
 
-## Como as mensagens aparecem
+## O caminho inteiro: três comandos
 
-A pessoa pode estar usando o Claude pela primeira vez. As mensagens dela são o que ela vê da instalação, e por isso têm modelo pronto, abaixo de cada passo.
+1. `instalar.ps1 -Conversa <pasta desta conversa>`, **sem mais opções**: instala, prepara o computador e, se falta a chave da voz, abre a página do Google e a janela onde a pessoa cola (passo 2).
+2. `guardar-chave.ps1 -Status -Esperar 540`, em segundo plano: volta sozinho quando ela colar (passo 3).
+3. `instalar.ps1 -BoasVindas`, em segundo plano: faz o primeiro vídeo (passo 4).
 
-- **Mande o texto de dentro de cada bloco como mensagem normal**, com o negrito e as listas (o app mostra o Markdown). Não ponha o texto em citação nem em bloco de código. Troque só o que está entre `<...>`.
-- **Uma ideia por bloco:** uma primeira linha em negrito dizendo o que acontece, uma lista curta, uma linha em branco entre os blocos. Nada de parágrafo longo.
-- **Sem comandos, caminhos ou nomes de arquivo na conversa**, a não ser onde o modelo traz. Entre um passo e outro, no máximo uma linha, como "**Preparando tudo...** (de 30 segundos a 2 minutos)". Não narre cada comando.
-- Português, frases curtas: diga o que acontece, não como.
+**Cada comando diz o que vem depois.** A saída traz a `MENSAGEM PARA A PESSOA`, pronta, e a linha `PROXIMO:`, com o comando seguinte já montado. Se você perder o fio, siga essas duas coisas. Copiar só os arquivos e parar (`-SoCopiar`) deixa a pessoa com uma skill que não fala nem faz vídeo: não é isso que ela pediu.
+
+## Como falar com a pessoa
+
+Ela pode estar usando o Claude pela primeira vez e não saber o que é skill, chave, terminal ou PDF. O que você escreve é tudo o que ela vê da instalação.
+
+- **Mande o texto de dentro de cada bloco como mensagem normal**, com o negrito e as listas (o app mostra o Markdown). Não ponha em citação nem em bloco de código. Troque só o que está entre `<...>`.
+- **Nunca mostre comando, caminho ou nome de arquivo**, a não ser onde o modelo traz. Um comando na tela vira um botão que ela aperta sem saber o que é.
+- **Nunca peça para ela copiar comando, abrir o PowerShell, baixar ou descompactar nada.** Tudo isso é seu.
+- **Entre um passo e outro, no máximo uma linha**, como "**Preparando tudo...** (de 30 segundos a 2 minutos)". Não conte o que leu, o que baixou nem como funciona.
+- **Diga o que ela ganha e o que ela faz agora**, e não como funciona por dentro. Troque "output estruturado", "roteiro", "Markdown", "cota" e "nível" por "vídeo", "slides", "PDF" e "quantos por dia".
 
 ## Como conduzir
 
-- **Uma pergunta só, no começo** (passo 1). O "sim" dela vale para tudo o que a pergunta lista: baixar o pacote, instalar, o PowerShell 7, abrir a página e a janela da chave e gerar o vídeo de boas-vindas. Não peça de novo a cada passo. Pergunte outra vez só o que sair dessa lista. No caminho curto (quando ela já tem uma tarefa), nenhuma pergunta: o pedido dela já autoriza instalar.
-- **Nunca peça para a pessoa copiar comando, abrir o PowerShell, baixar ou descompactar nada.** Tudo isso é seu.
-- **Tudo acontece nesta conversa**, até o primeiro uso dela (passo 5). Não mande a pessoa abrir outra conversa: a skill só aparece na lista do `/` numa conversa nova, mas já funciona aqui, pelo `SKILL.md` da pasta instalada (a linha `SKILL:` do passo 2).
-- O app pode pedir licença para cada comando, conforme a configuração dela: a mensagem do passo 1 já avisa ("permite quando o app pedir"). Não repita o aviso a cada passo; só o passo 3 lembra, porque a licença da espera da chave aparece quando ela está na página do Google. No computador dela, a instalação roda no máximo três comandos: o do passo 2 (baixa e prepara tudo), a espera da chave no passo 3 (em segundo plano) e o vídeo no passo 4; ler o guia, o resultado e abrir o vídeo não contam.
+- **Uma pergunta só, no começo** (passo 1). O "sim" vale para tudo o que a pergunta lista: baixar, instalar, o PowerShell 7, abrir a página e a janela da chave e fazer o vídeo de boas-vindas. Não peça de novo a cada passo. Pergunte outra vez só o que sair dessa lista. Quando ela já tem uma tarefa, nenhuma pergunta: o pedido já autoriza instalar.
+- **Tudo acontece nesta conversa**, até o primeiro vídeo dela (passo 5). Não mande abrir outra conversa: a skill só aparece na lista do `/` numa conversa nova, mas já funciona aqui, pelo `SKILL.md` da pasta instalada (a linha `SKILL:` do passo 2).
+- **Quer ler os scripts antes de rodar?** Leia, em silêncio. O começo do `instalar.ps1` diz tudo o que ele faz: nada pede administrador, a pasta anterior é guardada, e a chave nunca é mostrada.
 - **A chave nunca passa pelo chat.** Não leia, não mostre nem imprima a variável `GEMINI_API_KEY`. Se a pessoa colar a chave na conversa, diga, sem repetir a chave, para apagá-la no Google AI Studio (a lixeira ao lado dela) e criar outra; a nova vai pela janela.
 - Termos de uso e cliques nas páginas do Google são da pessoa: você diz onde clicar, ela clica.
-- Se parar no meio, retome pelo passo 2: ele é seguro de repetir e diz o que falta.
+- Se parar no meio, rode o passo 2 de novo: ele é seguro de repetir e diz o que falta.
 
 ## Antes da primeira resposta: você roda no Windows dela?
 
@@ -39,143 +47,163 @@ Ainda não tem o app? Baixe em claude.ai/download.
 
 ## Quando a pessoa já tem uma tarefa (o caminho curto)
 
-O pedido pode vir no meio de outro trabalho, com uma tarefa junto: "baixa essa skill e usa para melhorar a narração do nosso vídeo", "instala isso e faz o checkpoint do que a gente fez". A instalação é o meio, e a tarefa é o fim. Então:
+O pedido pode vir no meio de outro trabalho, com uma tarefa junto: "baixa essa skill e usa para melhorar a narração do nosso vídeo", "instala isso e faz o resumo do que a gente fez". A instalação é o meio, e a tarefa é o fim. Então:
 
 1. **Sem a pergunta do passo 1:** o pedido já autoriza instalar. Mande o aviso abaixo e siga para o passo 2.
-2. **O passo 3 continua obrigatório** quando a chave falta, mesmo no meio de outra coisa. Sem a mensagem dele, a pessoa vê o navegador e uma janela abrirem e não sabe o que fazer. O próprio instalador imprime essa mensagem, entre `MENSAGEM PARA A PESSOA` e `FIM DA MENSAGEM`: mande-a antes de esperar a chave.
+2. **O passo 3 continua obrigatório** quando a chave falta, mesmo no meio de outra coisa: sem a mensagem dele, a pessoa vê o navegador e uma janela abrirem e não sabe o que fazer.
 3. **Sem o vídeo de boas-vindas:** com a chave pronta, faça a tarefa dela pelo `SKILL.md` da linha `SKILL:`, aqui mesmo, com o que esta conversa já sabe. Para refazer a narração de um vídeo ou de uma apresentação que já existe, a seção "Narrar uma apresentação pronta" do `SKILL.md` usa o PDF das telas; sem o PDF, escreva um roteiro novo a partir do conteúdo. A fala vai para o Google: se partir de uma fala antiga, tire nome de cliente, valores e dado pessoal (a tela mostra os números; a fala aponta para eles).
 4. **No fim**, entregue o resultado como no passo 4 (o vídeo na conversa) e acrescente, uma vez, o fechamento curto abaixo.
 
 O aviso, no lugar do passo 1:
 
 ```markdown
-**Vou instalar a skill respostas-estruturadas para <a tarefa, em poucas palavras>.** Leva de 1 a 2 minutos, e eu instalo junto o PowerShell 7, da Microsoft, se faltar (sem administrador).
+**Vou instalar o que falta para <a tarefa, em poucas palavras>.** Leva de 1 a 2 minutos.
 
-**Uma parte pode ser sua:** a voz usa uma chave grátis do Google. Se ela ainda não existir neste computador, eu abro a página do Google e uma janela, e o passo a passo aparece aqui na conversa: volte para cá quando o navegador abrir. Se o app pedir licença para eu rodar a instalação, pode permitir.
+**Uma parte pode ser sua:** a voz usa uma chave grátis do Google. Se ela ainda não existir neste computador, eu abro a página do Google e uma janela, e o passo a passo aparece aqui na conversa: volte para cá quando o navegador abrir. Se o app pedir licença, pode permitir.
 ```
 
 O fechamento curto, depois de entregar a tarefa:
 
 ```markdown
-**A skill ficou instalada.** Daqui em diante, em qualquer conversa da aba Code, é só pedir um **"output estruturado"** (ou **"modo alto"**, com números e gráficos). Se quiser o tutorial, peça o vídeo de boas-vindas da skill.
+**Ficou instalado.** Daqui em diante, em qualquer conversa da aba Code, é só pedir do seu jeito: "me explica isso num vídeo", "faz uma apresentação sobre..." ou "me responde por áudio".
 ```
 
 ## Passo 1. Apresentar e pedir o "sim" (a primeira mensagem)
 
-`<origem>` é "baixo o pacote do GitHub (o link que você mandou, menos de 1 MB)" ou "abro o ZIP dos seus Downloads".
-
 ```markdown
-**Respostas estruturadas** transforma uma resposta do Claude em um **PDF com slides**, um **áudio** com a voz do Gemini e um **vídeo** com as páginas avançando junto da fala. É de graça: perto de 20 vídeos por dia.
+**Vou deixar o seu Claude pronto para responder em vídeo.** Você pede um assunto com as suas palavras e recebe um vídeo com slides e voz, e também um PDF para ler ou imprimir. A voz é de graça: dá para uns 20 vídeos por dia.
 
-**O que eu faço agora** (uns 5 minutos):
-- <origem> e instalo a skill;
-- instalo o PowerShell 7, da Microsoft, se faltar (sem administrador);
-- abro a página do Google para você criar a chave grátis da voz;
-- no fim, gero um vídeo de boas-vindas, em que a própria skill se explica.
+**O que eu faço** (uns 5 minutos):
+- instalo tudo neste computador, inclusive um programa gratuito da Microsoft, o PowerShell 7, se ele faltar;
+- abro a página do Google onde se cria a chave grátis da voz;
+- no fim, faço um vídeo curto que mostra como pedir.
 
-**O que você faz:** permite quando o app pedir para eu rodar a instalação, cria a chave (um Gmail serve) e cola numa janela. Só isso.
+**O que você faz:** cria essa chave na página do Google e cola numa janela. Eu explico cada clique na hora. Se o app pedir licença, pode permitir.
 
-**Posso começar?**
+**Posso começar?** É só responder "sim".
 ```
 
 ## Passo 2. Preparar (um comando)
 
-Com o "sim", diga numa linha "**Preparando tudo...** (de 30 segundos a 2 minutos)". Baixe o pacote **sempre de novo**, numa pasta nova (uma pasta antiga em Downloads pode ser de outra versão), e rode o `instalar.ps1 -Preparar` dele pelo PowerShell que vem no Windows. Num comando só, no PowerShell, aberto na pasta desta conversa (a primeira linha guarda essa pasta, para o vídeo aparecer aqui no fim):
+Com o "sim", diga numa linha "**Preparando tudo...** (de 30 segundos a 2 minutos)". Baixe o pacote **sempre de novo**, numa pasta nova (uma pasta antiga em Downloads pode ser de outra versão), e rode o `instalar.ps1` dele pelo PowerShell que vem no Windows. Num comando só, no PowerShell, aberto na pasta desta conversa (a primeira linha guarda essa pasta, para o vídeo tocar aqui no fim):
 
 - **Com o link do GitHub:**
   ```
   $conversa = (Get-Location).Path
   $d = Join-Path ([Environment]::GetFolderPath('UserProfile')) "Downloads\respostas-estruturadas-$(Get-Date -Format yyyyMMdd-HHmmss)"
   New-Item -ItemType Directory -Force $d | Out-Null
-  Invoke-WebRequest "<link>/archive/refs/heads/main.zip" -OutFile "$d\pacote.zip"
+  Invoke-WebRequest "<link>/archive/refs/heads/main.zip" -OutFile "$d\pacote.zip" -UseBasicParsing
   Expand-Archive "$d\pacote.zip" -DestinationPath $d
-  powershell -NoProfile -ExecutionPolicy Bypass -File "$d\respostas-estruturadas-main\instalar.ps1" -Preparar -Conversa $conversa
+  powershell -NoProfile -ExecutionPolicy Bypass -File "$d\respostas-estruturadas-main\instalar.ps1" -Conversa $conversa
   ```
 - **Com o ZIP nos Downloads:** o mesmo, mas em vez do `Invoke-WebRequest`, o `Expand-Archive` do `respostas-estruturadas*.zip` mais recente da pasta Downloads (ou do caminho que ela der). O `instalar.ps1` fica em `$d\respostas-estruturadas`.
-- **Se a sua ferramenta de terminal é o bash** (o Git Bash do Windows): não passe o bloco entre aspas pelo bash, que troca os `$` antes de o PowerShell ver. Grave o bloco num arquivo `.ps1` novo pela sua ferramenta de escrever arquivo, com caminho do Windows na pasta temporária dela (como `<pasta TEMP do Windows>\preparar-respostas.ps1`, a `AppData\Local\Temp` do usuário), e rode `powershell -NoProfile -ExecutionPolicy Bypass -File "<esse arquivo>"` a partir da pasta desta conversa. Gravar e rodar contam como um comando.
+- **Se a sua ferramenta de terminal é o bash** (o Git Bash do Windows): não passe o bloco entre aspas pelo bash, que troca os `$` antes de o PowerShell ver. Grave o bloco num arquivo `.ps1` novo pela sua ferramenta de escrever arquivo, com caminho do Windows na pasta temporária dela (como `<pasta TEMP do Windows>\preparar-respostas.ps1`, a `AppData\Local\Temp` do usuário), e rode `powershell -NoProfile -ExecutionPolicy Bypass -File "<esse arquivo>"` a partir da pasta desta conversa.
 - `<link>` é o endereço do repositório, como `https://github.com/<usuário>/<repositório>`: sem barra no fim, sem `.git` e sem `/tree/...`.
 
-O `-Preparar` instala a skill, instala o PowerShell 7 pela Microsoft Store se faltar, confere o computador e a chave com o Google (sem gastar cota de voz) e, se falta a chave, já abre a página do Google e a janela "Guardar a chave do Gemini". Não pergunta nada. A linha `SKILL:` diz onde ficou o `SKILL.md` (o do passo 5), e a linha `PROXIMO:` traz o comando exato do passo seguinte, com os caminhos certos: use-o. Leia a **última linha**:
+A conferência do computador e da chave não gasta nada da cota de voz. Leia a **última linha**:
 
 - `PRONTO`: tudo certo, inclusive uma chave que já existia. Vá ao passo 4.
 - `CHAVE: ...`: a página e a janela abriram. Vá ao passo 3.
-- `FALTA: ...`: mande o modelo abaixo, com o que as linhas `[falta]` dizem. O mais comum é o PowerShell 7 quando a loja é bloqueada no computador da empresa. Não insista por outros caminhos.
+- `FALTA: powershell7`: a instalação automática não passou, e a página da Microsoft Store abriu na tela dela. Mande a mensagem abaixo (a saída também a traz) e, quando ela responder, rode o comando da linha `PROXIMO:`.
+- Outra `FALTA: ...`: diga em uma frase o que falta e o que ela faz, a partir das linhas `[falta]`. Não insista por outros caminhos.
 - `FALHOU ... atalho`: já existe uma instalação ligada a outro kit nesta máquina. Não force: pergunte à pessoa.
 
 ```markdown
-**Quase lá, mas falta uma coisa neste computador:** <o que falta, em palavras simples>.
+**Falta um programa gratuito da Microsoft, o PowerShell 7,** e eu não consegui instalar sozinho. Abri a página dele na Microsoft Store, na sua tela.
 
-**Como resolver:** <o que fazer; para o PowerShell 7 bloqueado: peça à TI para instalar o "PowerShell 7", da Microsoft>.
+1. Clique em **Obter** (ou **Instalar**) e espere terminar.
+2. Volte aqui e escreva **pronto**. Eu continuo daí.
 
-Depois, é só me dizer "pode continuar" aqui mesmo.
+Se a loja não abrir, o computador pode ser de uma empresa que a bloqueia: peça à equipe de TI para instalar o "PowerShell 7" e me avise.
 ```
 
 ## Passo 3. A chave (só se a janela abriu)
 
-Mande esta mensagem (o instalador também a imprime, entre `MENSAGEM PARA A PESSOA` e `FIM DA MENSAGEM`) e, logo depois, sem esperar resposta, rode **em segundo plano** o comando de `-Status` da linha `PROXIMO:` (`guardar-chave.ps1 -Status -Esperar 540`). Ele volta sozinho assim que ela colar (ou em 9 minutos). Sem segundo plano, rode normal, com tempo-limite de 10 minutos.
+Mande esta mensagem (a saída também a traz, entre `MENSAGEM PARA A PESSOA` e `FIM DA MENSAGEM`) e, logo depois, sem esperar resposta, rode **em segundo plano** o comando da linha `PROXIMO:`. Ele volta sozinho assim que ela colar (ou em 9 minutos). Sem segundo plano, rode normal, com tempo-limite de 10 minutos.
 
 ```markdown
-**Falta só a chave da voz.** Abri a página do Google e uma janela chamada **Guardar a chave do Gemini** (se ela não aparecer, está na barra de tarefas).
+**Agora é com você: falta a chave da voz.** É um código grátis, que deixa o Claude usar a voz do Google. Abri duas coisas na sua tela: a **página do Google**, no navegador, e uma janela chamada **Guardar a chave do Gemini** (se ela não aparecer, procure na barra de tarefas).
 
-Na página do Google:
-1. Entre com uma conta Google (um Gmail serve) e, se pedir, aceite os termos.
-2. Clique em **Create API key** (Criar chave de API). Se pedir um projeto, aceite o que o Google sugerir.
-3. Copie a chave (a linha comprida que começa com `AIza`) pelo botão de copiar.
-4. Cole na janela com **Ctrl+V** e aperte **Enter**. A chave não aparece enquanto você cola: é de propósito.
+**Na página do Google:**
+1. Entre com a sua conta Google (a do Gmail) e, se ele pedir, aceite os termos.
+2. Já apareceu uma chave na lista? Use essa. Se a lista estiver vazia, clique em **Create API key** (Criar chave de API) e confirme o que ele sugerir.
+3. Clique no botão de **copiar**, ao lado da chave. Ela é uma linha comprida, que começa com `AQ.` ou `AIza`.
 
-Não precisa me avisar: assim que você colar, eu sigo sozinho. Se o app pedir licença aqui na conversa, permita: é por ela que eu vejo que você colou.
+**Na janela "Guardar a chave do Gemini":** clique nela, aperte **Ctrl+V** e depois **Enter**. Aparecem só asteriscos (`****`): é de propósito, para ninguém ver a chave.
+
+Não precisa me avisar: assim que você colar, eu continuo sozinho. Só não cole a chave aqui na conversa. Se travar, me diga o que está vendo na tela.
 ```
 
-Se a conta Google da empresa não abrir o AI Studio (algumas empresas desligam), diga numa linha que um Gmail pessoal serve: a chave é só para a voz. Se ela escrever antes de o `-Status` voltar, responda normalmente; o resultado chega sozinho. Quando ele voltar:
+Se ela travar, ajude com o que ela vê, um clique por vez:
 
-- `OK`: vá direto ao passo 4 (no caminho curto, à tarefa dela), sem perguntar.
-- `AINDA ABERTA`: passaram os 9 minutos e a janela ainda espera. Pergunte em que passo ela está, ajude e rode o `-Status` de novo em segundo plano.
-- `GUARDADA SEM CONFERIR`: a rede da empresa não deixou falar com o Google. Diga isso numa frase: ela pode testar em outra rede ou pedir à TI a liberação de `generativelanguage.googleapis.com`.
+- **A conta da empresa não abre a página** (algumas empresas desligam): um Gmail pessoal serve, porque a chave é só para a voz.
+- **"Você não tem permissão" ou nenhum projeto na lista:** na mesma janela de criar a chave, escolha **Create project** (Criar projeto), com qualquer nome.
+- **Só vê um pedaço da chave** (`...abcd`): o botão de copiar leva a chave inteira.
+- **A janela diz que não parece uma chave:** ela colou outra coisa. Copiar de novo pelo botão e colar outra vez; são três tentativas.
+
+Quando o comando voltar:
+
+- `OK`: siga a linha `PROXIMO:`, sem perguntar.
+- `AINDA ABERTA`: passaram os 9 minutos e a janela ainda espera. Pergunte em que passo ela está, ajude e rode o mesmo comando de novo em segundo plano.
+- `GUARDADA SEM CONFERIR`: a rede não deixou falar com o Google. Diga isso numa frase: ela pode testar em outra internet ou, na empresa, pedir à TI a liberação de `generativelanguage.googleapis.com`.
 - `NAO GUARDADA`: diga o motivo numa frase e rode o passo 2 de novo, que reabre a janela.
 
 ## Passo 4. O vídeo de boas-vindas (sem perguntar de novo)
 
-No caminho curto, pule este passo: vá à tarefa dela. A entrega do resultado, abaixo, vale também para a tarefa.
+Quando ela já tem uma tarefa, pule este passo: vá à tarefa. A entrega do resultado, abaixo, vale também para a tarefa.
 
-Diga numa linha "**Chave guardada.** Gerando o vídeo de boas-vindas (uns 2 minutos)..." (com uma chave que já existia, troque "Chave guardada" por "Tudo pronto") e rode, em segundo plano, o comando do vídeo da linha `PROXIMO:`. Ele sai completo, com os caminhos e a pasta desta conversa: não troque nada. O vídeo é o primeiro resultado e também o tutorial: a própria skill explica, com a voz do Gemini, o que faz, como pedir e os dois níveis, e o sexto slide sai no visual do modo alto.
+Diga numa linha "**A chave chegou.** Agora o seu primeiro vídeo (uns 2 minutos)..." (com uma chave que já existia, só "**Tudo pronto.** Agora...") e rode, em segundo plano, o comando da linha `PROXIMO:` (`instalar.ps1 -BoasVindas`). O vídeo é o primeiro resultado e também o tutorial.
 
-Leia só o `resultado.txt` da pasta de saída (a do `-Saida` no comando do vídeo).
-- `RESULT: OK`: a linha `Para a conversa:` traz o vídeo, o PDF e o áudio já copiados para a pasta desta conversa, separados por ` | `. Mostre o vídeo e o PDF aqui (o áudio é a mesma fala do vídeo):
-  - **com uma ferramenta de mandar arquivo à conversa** (no app do Claude, a `SendUserFile`, com `display: render`): mande os dois, que o vídeo toca na conversa;
-  - **sem ela:** abra o vídeo e o PDF na tela dela (no PowerShell, `Start-Process "<arquivo>"`; pelo bash, `powershell -NoProfile -Command "Start-Process '<arquivo>'"`), e troque a primeira linha da mensagem por "**Pronto, a skill está instalada!** Abri na sua tela o vídeo de boas-vindas e o PDF com os slides: a própria skill explica o que faz e como pedir."
+A saída é o resultado e a mensagem para mandar:
 
-  Junto, a mensagem abaixo, com o caminho da pasta que o resultado traz. (Nota para você: em computador da empresa, Documentos costuma estar dentro do OneDrive; use o caminho do resultado, não `Documentos\...`.)
+- `RESULT: OK`: a linha `Para a conversa:` traz o vídeo e o PDF já copiados para a pasta desta conversa, separados por ` | ` (o áudio é a mesma fala do vídeo: não precisa mandar).
+  - **Com uma ferramenta de mandar arquivo à conversa** (no app do Claude, a `SendUserFile`, com `display: render`): mande os dois, que o vídeo toca na conversa.
+  - **Sem ela:** abra os dois na tela dela (no PowerShell, `Start-Process "<arquivo>"`; pelo bash, `powershell -NoProfile -Command "Start-Process '<arquivo>'"`) e comece a mensagem por "**Pronto! O vídeo abriu na sua tela.**"
 - `RESULT: OK` com `Video: nao gerado`: o PDF e o áudio valem; mande os dois, com o motivo numa linha, e siga com a mensagem.
-- `REFAZER`: a voz pulou a fala de um slide, e o vídeo não foi montado. Rode o mesmo comando mais uma vez, em segundo plano, sem avisar: o pedido que falhou já saiu do cache, e só ele volta ao Gemini. Se vier `REFAZER` de novo, siga como no `PARCIAL`, com o `ALERTA:` como motivo.
-- `PARCIAL` ou `FALHOU`: diga o motivo numa frase. Se for a voz (cota, chave, rede), **não troque o Gemini por outra voz**: diga que a cota volta às 5h da manhã (horário de Brasília) e mostre o PDF, se saiu.
+- Qualquer outro: veja "Passo 4, se falhar".
+
+Junto do vídeo, esta mensagem, com a pasta que a saída traz no lugar de `<pasta>`:
 
 ```markdown
-**Pronto, a skill está instalada!** Este é o vídeo de boas-vindas: a própria skill explica o que faz e como pedir.
+**Pronto! Este é o seu primeiro vídeo.** Ele mostra, em menos de dois minutos, o que você ganhou e como pedir.
 
-Os arquivos ficam em `<a pasta Boas-vindas, com o caminho completo>`.
+**Agora faça o seu.** Me diga um assunto, do jeito que você falaria com uma pessoa. Por exemplo:
+- "Me explica num vídeo como funciona o financiamento de um carro."
+- "Faz uma apresentação sobre alimentação saudável para eu mostrar na escola."
+- "Me responde por áudio: como tirar mancha de vinho?"
 
-**Quer fazer o seu primeiro agora, aqui mesmo?** Me conte um assunto em poucas frases, por exemplo:
-- o checkpoint de um projeto: o que foi feito, o que falta e o que decidir;
-- o resumo do que você fez esta semana;
-- uma apresentação pronta: exporte em PDF e me diga onde ela está, que eu narro por cima.
+**Sobre o que você quer o primeiro?** Se preferir deixar para depois, tudo bem: os arquivos deste ficaram em `<pasta>`.
+```
+
+## Passo 4, se falhar
+
+A voz é só a do Gemini: **não troque por outra voz**. Diga o motivo em palavras simples (a cota do dia acabou, a chave foi recusada, sem internet), mostre o PDF, se saiu, e mande:
+
+```markdown
+**Está tudo instalado, mas a voz não saiu agora:** <o motivo, em palavras simples>.
+
+<o que fazer: se for a cota, "ela volta amanhã às 5h da manhã (horário de Brasília)"; se for a chave, "vamos criar outra, leva um minuto"; se for a internet, "tente em outra rede">.
+
+É só me escrever "faz o vídeo de boas-vindas" que eu tento de novo.
 ```
 
 ## Passo 5. O primeiro dela (nesta conversa)
 
 Leia o `SKILL.md` da linha `SKILL:` e siga, **aqui mesmo**. Se ela não quiser agora, vá ao passo 6.
 
-- **Checkpoint ou resumo:** use o que ela contou (ou o que já está nesta conversa), escreva o roteiro no nível padrão pelo `SKILL.md` (seção 1) e rode como no passo 4, numa pasta com o nome do assunto. Se o assunto tiver números ou uma comparação, ponha um slide no visual do alto (`"nivel": "alto"` no segmento), como no vídeo de boas-vindas.
-- **Narrar um deck:** se você ainda não tem o caminho do PDF no disco, mande o modelo abaixo. Com o caminho, leia cada página, escreva uma fala por página e rode com `-Apresentacao <pdf>` (seção "Narrar uma apresentação pronta" do `SKILL.md`).
+- **Um assunto que ela quer entender ou mostrar:** escreva o roteiro no nível padrão (seção 1 do `SKILL.md`), com a seção "Quando a pessoa não é da área" valendo, e rode numa pasta com o nome do assunto. Não pergunte formato, nível nem quais arquivos: faça o vídeo e o PDF. Pergunte só o que muda o conteúdo e você não tem como saber (para quem é, por exemplo), e no máximo uma coisa.
+- **O resumo de um trabalho:** use o que ela contou (ou o que já está nesta conversa). Se o assunto tiver números ou uma comparação, ponha um slide no visual do alto (`"nivel": "alto"` no segmento), como no vídeo de boas-vindas.
+- **Narrar uma apresentação que ela já tem:** se você ainda não tem o caminho do PDF no disco, mande o modelo abaixo. Com o caminho, leia cada página, escreva uma fala por página e rode com `-Apresentacao <pdf>` (seção "Narrar uma apresentação pronta" do `SKILL.md`).
 
 ```markdown
-**Vamos narrar a sua apresentação.** Eu preciso dela em PDF:
+**Vamos pôr voz na sua apresentação.** Eu preciso dela em PDF:
 - no PowerPoint: **Arquivo > Exportar > PDF**;
 - no Google Apresentações ou no Canva: **Baixar > PDF**.
 
-Depois, no Explorador de Arquivos, clique com o botão direito no PDF (no Windows 10, segurando **Shift**), escolha **Copiar como caminho** e cole aqui.
+Depois, **arraste o PDF para cá** e mande. Se não der para arrastar: no Explorador de Arquivos, clique com o botão direito no PDF, escolha **Copiar como caminho** e cole aqui.
 ```
 
-Entregue como no passo 4, com uma linha em negrito ("**Saiu o seu primeiro.**") e a pergunta: o que ela mudaria (tom, tamanho, o que faltou)? Corrija o roteiro e rode de novo só se ela pedir (os trechos de voz que não mudaram vêm do cache).
+Entregue como no passo 4, com uma linha em negrito ("**Saiu o seu primeiro.**") e uma pergunta só: "Quer mudar alguma coisa? Pode ser mais curto, mais simples ou outra parte do assunto." Corrija o roteiro e rode de novo só se ela pedir (os trechos de voz que não mudaram não gastam cota).
 
 ## Passo 6. Fechamento (uma mensagem)
 
@@ -184,18 +212,29 @@ Depois do primeiro dela, quando ela estiver satisfeita, ou logo que ela disser q
 ```markdown
 <uma frase curta respondendo ao que ela disse, como "Tudo bem!" ou "Que bom que gostou!">
 
-**Daqui em diante**, em qualquer conversa da aba Code:
-- peça um **"output estruturado"** de qualquer assunto: o resumo de um projeto, o fim de uma entrega, uma decisão;
-- diga **"me responde por áudio"** quando preferir ouvir a resposta, sem slide;
-- diga **"modo alto"** quando quiser ver melhor ou mostrar a alguém, com números e gráficos (até 5 minutos);
-- para narrar uma apresentação pronta, mande o PDF e peça a narração.
+**Daqui em diante**, abra o Claude no computador, clique em **Code** e peça do seu jeito:
+- "me explica ... num vídeo" ou "faz uma apresentação sobre ...";
+- "me responde por áudio", quando preferir só ouvir;
+- "mostra com números e gráficos", quando quiser ver melhor ou apresentar a alguém;
+- "me ensina ...", para aprender um assunto novo aos poucos;
+- para pôr voz numa apresentação que você já tem, mande o PDF e peça a narração.
 
-**De graça:** perto de 20 vídeos por dia; a cota volta às 5h (horário de Brasília). Os arquivos ficam em `<a pasta Respostas estruturadas, com o caminho completo>`, uma pasta por assunto.
-
-Para atualizar, é só me mandar o pedido de instalação de novo, com o link ou o ZIP novo: a chave continua.
+**A voz é de graça:** dá para uns 20 vídeos por dia, e a conta recomeça às 5h da manhã. Seus arquivos ficam em `<a pasta Respostas estruturadas, com o caminho completo>`, uma pasta por assunto.
 ```
 
-Só se ela perguntar, explique o resto: os níveis (padrão, até 2 min, o do dia a dia; alto, até 5 min; estudo, uma trilha de módulos de até 6 min para aprender um assunto novo, com "me ensina isso"; resposta falada, só o áudio, de até 1min30) e o modo continuação (uma decisão por tela, quando o trabalho parou esperando a pessoa decidir); o esforço do Claude (médio basta no padrão; alto no modo alto e para narrar um deck com muitas telas; ele muda o cuidado do roteiro, não a voz); a cota em detalhe (uns 40 pedidos de voz por dia, 10 em cada um dos 4 modelos; um padrão gasta 1 ou 2, um alto de 2 a 4); `/respostas-estruturadas` (no Codex, `$respostas-estruturadas`); e, para quem usa o Obsidian, o `-CopiarPara`.
+Só se ela perguntar, explique o resto: os níveis (padrão, até 2 min, o do dia a dia; alto, até 5 min; estudo, uma trilha de módulos de até 6 min; resposta falada, só o áudio, de até 1min30) e o modo continuação (uma decisão por tela, quando o trabalho parou esperando a pessoa decidir); o esforço do Claude (médio basta no padrão; alto no modo alto e para narrar um deck com muitas telas; ele muda o cuidado do roteiro, não a voz); a cota em detalhe (uns 40 pedidos de voz por dia, 10 em cada um dos 4 modelos; um padrão gasta 1 ou 2, um alto de 2 a 4); `/respostas-estruturadas` (no Codex, `$respostas-estruturadas`); para atualizar, o mesmo pedido de instalação, com o link ou o ZIP novo (a chave continua); e, para quem usa o Obsidian, a nota (`-Saidas video,pdf,nota`) e o `-CopiarPara`.
+
+## Quando a skill foi copiada, e só
+
+Se a cópia foi feita sem a preparação (`instalar.ps1 -SoCopiar`, ou uma instalação antiga), a skill ainda não fala nem faz vídeo. Não entregue assim, nem liste para a pessoa o que falta em termos técnicos: mande a mensagem e, com o sim, rode o `instalar.ps1` da pasta instalada, sem opções.
+
+```markdown
+**A primeira parte está feita, mas ainda falta preparar a voz.** Sem ela, o Claude não consegue fazer os vídeos.
+
+Eu cuido de quase tudo (uns 5 minutos): completo a instalação, abro a página do Google onde se cria a chave grátis da voz e, no fim, faço um vídeo curto que mostra como pedir. **A sua parte** é criar essa chave e colar numa janela; eu explico cada clique.
+
+**Posso continuar?** É só responder "sim".
+```
 
 ## Sem o Claude Code
 

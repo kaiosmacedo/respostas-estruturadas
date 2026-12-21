@@ -1,31 +1,38 @@
-# Instala a skill respostas-estruturadas desta pasta no Claude Code e, se ele existir, no Codex.
-# Uso: powershell -NoProfile -ExecutionPolicy Bypass -File instalar.ps1 [-Destino <pasta das skills do Claude>] [-DestinoCodex <pasta>] [-SemCodex] [-Completo]
+# Leva a skill respostas-estruturadas do zero ate pronta para usar: instala no Claude Code (e no Codex, se ele existir) e
+# prepara o computador. Nao pede administrador e nao pergunta nada.
+# Uso: powershell -NoProfile -ExecutionPolicy Bypass -File instalar.ps1 [-Conversa <pasta desta conversa>]
 #      Roda no Windows PowerShell 5.1 (o que vem no Windows) e no PowerShell 7: instalar nao depende do pwsh.
-# - Copia a pasta para <skills>\respostas-estruturadas. Uma versao anterior vai para %LOCALAPPDATA%\respostas-estruturadas\anteriores,
-#   e o registro de uso da cota do Gemini dela continua na nova.
-# - Desbloqueia os scripts (o Windows marca o que veio da internet, e o PowerShell recusaria rodar).
-# - Nao mexe em pasta que seja atalho (link) para outro lugar: e de outro kit, e o script para.
-# - Sem opcao, so instala.
-# - -Preparar e o do agente (PRIMEIRO-USO.md), sem perguntar nada: instala, poe o PowerShell 7 pela Microsoft Store se faltar,
-#   confere tudo (conferir.ps1 -TestarChave) e, se falta a chave, abre a pagina do Google e a janela onde a pessoa cola
-#   (guardar-chave.ps1 -AbrirPagina). A ultima linha e PRONTO (sai 0), CHAVE: ... (a janela espera a pessoa; sai 2) ou
-#   FALTA: ... (sai 1), e a linha PROXIMO: traz o comando seguinte.
-# - -Completo e o que o INSTALAR.cmd chama (dois cliques, sem terminal nem agente), numa janela em que a pessoa responde:
-#   instala a skill, o PowerShell 7 se faltar (pela Microsoft Store, sem administrador), pede a chave do Gemini ali mesmo,
-#   confere tudo e faz o video de boas-vindas. Pergunta antes de cada passo (Enter = sim). Sem teclado (num agente),
-#   recusa e sai com 4.
+# SEM OPCAO, faz tudo o que a pessoa pediu ao dizer "instala":
+#   1. copia a pasta para ~\.claude\skills\respostas-estruturadas (a versao anterior vai para %LOCALAPPDATA%\respostas-estruturadas\anteriores,
+#      e o registro de uso da cota dela continua na nova);
+#   2. poe o PowerShell 7, da Microsoft, pela Microsoft Store, se faltar (gratis, sem administrador);
+#   3. confere tudo (conferir.ps1 -TestarChave: so le);
+#   4. se falta a chave gratis da voz, abre a pagina do Google e a janela onde a pessoa cola (guardar-chave.ps1 -AbrirPagina).
+#   A saida traz a MENSAGEM PARA A PESSOA, pronta para mandar, e a linha PROXIMO: com o comando seguinte. A ultima linha e PRONTO,
+#   CHAVE: ... (a janela espera a pessoa; os dois saem 0) ou FALTA: ... (sai 1).
+#   (21/12/2026: sem opcao, ele so copiava. O Claude de uma pessoa leiga rodou assim, e a instalacao parou no meio, sem passo a passo.)
+# -SoCopiar    so o item 1, e diz o que ficou faltando. A skill ainda nao fala nem faz video.
+# -BoasVindas  faz o video de boas-vindas (1 ou 2 pedidos da cota gratis) e traz a mensagem para mandar junto.
+# -Completo    e o que o INSTALAR.cmd chama (dois cliques, sem agente), numa janela em que a pessoa responde: pergunta antes de cada
+#              passo (Enter = sim). Sem teclado (num agente), recusa e sai com 4.
+# -Preparar    aceito por causa dos guias antigos: e o mesmo que sem opcao.
+# Nao mexe em pasta que seja atalho (link) para outro lugar: e de outro kit, e o script para. Desbloqueia os scripts (o Windows
+# marca o que veio da internet, e o PowerShell recusaria rodar).
 param(
     [string] $Destino = (Join-Path $HOME '.claude\skills'),
     [string] $DestinoCodex = (Join-Path $HOME '.codex\skills'),
     [switch] $SemCodex,
+    [switch] $SoCopiar,
+    [switch] $BoasVindas,
     [switch] $Completo,
     [switch] $Preparar,
-    [string] $Conversa   # com -Preparar: a pasta da conversa do agente, para o comando do video sair pronto
+    [string] $Conversa,  # a pasta da conversa do agente: o video vai para la, para tocar na conversa
+    [string] $Boas = (Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Respostas estruturadas\Boas-vindas')   # onde fica o video de boas-vindas
 )
 $ErrorActionPreference = 'Stop'
 try { [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false } catch { }
 if ($Completo -and [Console]::IsInputRedirected) {
-    'FALHOU: -Completo pergunta coisas a pessoa: e para a janela do INSTALAR.cmd (dois cliques). Num agente, rode sem -Completo e siga o PRIMEIRO-USO.md.'
+    'FALHOU: -Completo pergunta coisas a pessoa: e para a janela do INSTALAR.cmd (dois cliques). Num agente, rode sem -Completo: ele faz tudo e traz as mensagens prontas.'
     exit 4
 }
 $origem = $PSScriptRoot
@@ -46,6 +53,30 @@ function Achar-Pwsh {
         if ($p -and (Test-Path -LiteralPath $p)) { return $p }
     }
     return $null
+}
+
+# O video de boas-vindas: usado pelo -BoasVindas (agente) e pelo -Completo (janela). REFAZER = a voz pulou uma tela: tenta mais uma vez.
+function Fazer-BoasVindas([string] $pwshExe, [string] $pasta) {
+    $extra = @(if ($Conversa) { '-Conversa'; $Conversa })
+    $res = @()
+    foreach ($vez in 1, 2) {
+        & $pwshExe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $pasta 'publicar.ps1') -Roteiro (Join-Path $pasta 'primeiro-uso.roteiro.json') -Saida $boas @extra | Out-Null
+        $res = @(Get-Content -LiteralPath (Join-Path $boas 'resultado.txt') -Encoding UTF8 -ErrorAction SilentlyContinue)
+        if (-not $res.Count -or $res[0] -notmatch 'REFAZER') { break }
+    }
+    return $res
+}
+if ($BoasVindas) {
+    $pwshExe = Achar-Pwsh
+    if (-not $pwshExe) { 'FALTA: powershell7 (rode este instalar.ps1 sem opcao)'; exit 1 }
+    $res = @(Fazer-BoasVindas $pwshExe $origem)
+    if (-not $res.Count) { 'FALHOU: o publicar.ps1 nao deixou o resultado.txt.'; exit 1 }
+    $res
+    $saiu = ($res[0] -match 'RESULT: OK') -and @($res | Where-Object { $_ -match '^Video: .+\.mp4' }).Count
+    if ($saiu) { 'PROXIMO: mostre na conversa o video e o PDF da linha "Para a conversa:" (com a ferramenta de mandar arquivo, se houver; sem ela, abra os dois com Start-Process) e mande a mensagem abaixo.' }
+    $passo = if ($saiu) { 'Passo 4' } else { 'Passo 4, se falhar' }
+    & (Join-Path $origem 'guardar-chave.ps1') -Mensagem -Passo $passo | ForEach-Object { $_.Replace('<pasta>', $boas) }
+    if ($saiu) { exit 0 }; exit 1
 }
 
 if ($Completo) {
@@ -96,10 +127,26 @@ foreach ($a in $alvos) {
 }
 
 $versao = if (Test-Path -LiteralPath (Join-Path $origem 'VERSAO.txt')) { (Get-Content -LiteralPath (Join-Path $origem 'VERSAO.txt') -Encoding utf8 | Select-Object -First 1) } else { 'sem VERSAO.txt' }
-if ($Preparar) {
+$inst = Join-Path $Destino $nome
+if (-not $Completo) {
     "OK: $versao"
     $feitos | ForEach-Object { "  $_" }
-    $inst = Join-Path $Destino $nome
+    'COMO FALAR: a pessoa pode nunca ter usado isto. Na conversa, sem comando, caminho nem termo tecnico; mande as mensagens prontas como estao. O guia inteiro: PRIMEIRO-USO.md.'
+    $comConversa = ''
+    if ($Conversa) { $comConversa = ' -Conversa "' + $Conversa + '"' }
+    $ps = 'powershell -NoProfile -ExecutionPolicy Bypass -File "' + $inst
+    $proxVideo = 'se a pessoa pediu a skill para uma tarefa, faca a tarefa pelo SKILL.md, nesta conversa; se nao, o video de boas-vindas, ja e em segundo plano, sem perguntar: ' + $ps + '\instalar.ps1" -BoasVindas' + $comConversa
+
+    if ($SoCopiar) {
+        $conf = @(& (Join-Path $inst 'conferir.ps1'))
+        $conf | Where-Object { $_ -like '`[falta`]*' }
+        if ("$($conf[-1])" -eq 'PRONTO') { "PROXIMO: $proxVideo"; 'PRONTO'; exit 0 }
+        & (Join-Path $inst 'guardar-chave.ps1') -Mensagem -Passo 'Quando a skill foi copiada'
+        "PROXIMO: com o sim dela, este comando faz todo o resto e traz a mensagem seguinte: $ps\instalar.ps1`"$comConversa"
+        'FALTA: preparar (a skill foi so copiada; ainda nao fala nem faz video)'
+        exit 0
+    }
+
     $pwshExe = Achar-Pwsh
     if (-not $pwshExe -and (Get-Command winget -ErrorAction SilentlyContinue)) {
         'PowerShell 7: faltava; instalando pela Microsoft Store (sem administrador)...'
@@ -107,47 +154,36 @@ if ($Preparar) {
         $pwshExe = Achar-Pwsh
     }
     if ($pwshExe) { "PWSH: $pwshExe" }
-    elseif (-not (Get-Command winget -ErrorAction SilentlyContinue)) { 'PowerShell 7: falta, e este Windows nao tem o winget para instalar sozinho (a pessoa pede a TI o "PowerShell 7").' }
-    else { 'PowerShell 7: falta; o winget nao conseguiu instalar pela Microsoft Store (loja bloqueada?).' }
     "SKILL: $inst\SKILL.md (o primeiro uso e nesta mesma conversa: leia e siga; a skill so entra na lista do / numa conversa nova)"
-    $conf =@(& (Join-Path $inst 'conferir.ps1') -TestarChave)
-    $conf | Where-Object { $_ -notmatch '^(PRONTO|FALTA:)' }
+    $conf = @(& (Join-Path $inst 'conferir.ps1') -TestarChave)
+    $conf | Where-Object { $_ -notmatch '^(PRONTO|FALTA:|PROXIMO:)' }
     $fim = if ($conf.Count) { [string]$conf[-1] } else { 'FALTA: conferir' }
     $faltas = @(if ($fim -match '^FALTA: (.+)$') { $Matches[1] -split ',\s*' })
-    $saida = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Respostas estruturadas\Boas-vindas'
-    $comConversa = ''
-    if ($Conversa) { $comConversa = ' -Conversa "' + $Conversa + '"' }
-    $semVideo = 'se a pessoa pediu a skill para uma tarefa, faca a tarefa pelo SKILL.md, nesta conversa, sem o video'
-    $video = "& `"$pwshExe`" -NoProfile -ExecutionPolicy Bypass -File `"$inst\publicar.ps1`" -Roteiro `"$inst\primeiro-uso.roteiro.json`" -Saida `"$saida`"$comConversa"
-    if ('chave' -in $faltas) {
-        # a chave falta ou o Google recusou: abre a pagina e a janela agora, e volta na hora (a pessoa cola com calma)
-        & (Join-Path $inst 'guardar-chave.ps1') -AbrirPagina
-        $resto = @($faltas | Where-Object { $_ -ne 'chave' })
-        if (-not $resto.Count) {
-            "PROXIMO: depois de mandar a MENSAGEM PARA A PESSOA, ja, em segundo plano: powershell -NoProfile -ExecutionPolicy Bypass -File `"$inst\guardar-chave.ps1`" -Status -Esperar 540 (volta assim que a pessoa colar); com OK: $semVideo; se nao, o video de boas-vindas: $video"
-            'CHAVE: a pagina do Google e a janela "Guardar a chave do Gemini" abriram. Mande AGORA a MENSAGEM PARA A PESSOA acima, antes de esperar: ela precisa saber o que fazer.'
-            exit 2
-        }
-        "FALTA: $($resto -join ', ') (e a chave: a janela ja esta aberta; mande a MENSAGEM PARA A PESSOA acima)"
+    if ('powershell7' -in $faltas) {
+        # sem ele nada roda, entao vem antes da chave: a pagina da loja aberta e um clique da pessoa resolvem a maioria dos casos
+        try { Start-Process 'ms-windows-store://pdp/?ProductId=9MZ1SNWT0N5D' } catch { '  a Microsoft Store nao abriu' }
+        & (Join-Path $inst 'guardar-chave.ps1') -Mensagem -Passo 'Passo 2'
+        "PROXIMO: quando ela disser que instalou: $ps\instalar.ps1`"$comConversa"
+        $fim
         exit 1
     }
+    if ('chave' -in $faltas) {
+        # a chave falta ou o Google recusou: abre a pagina e a janela agora, e volta na hora (a pessoa cola com calma)
+        & (Join-Path $inst 'guardar-chave.ps1') -AbrirPagina -Conversa $Conversa
+        $resto = @($faltas | Where-Object { $_ -ne 'chave' })
+        if ($resto.Count) { "FALTA: $($resto -join ', ') (e a chave: a janela ja esta aberta; mande a MENSAGEM PARA A PESSOA acima)"; exit 1 }
+        'CHAVE: a pagina do Google e a janela "Guardar a chave do Gemini" abriram. Mande AGORA a MENSAGEM PARA A PESSOA acima, antes de esperar: ela precisa saber o que fazer.'
+        exit 0
+    }
     if ($faltas.Count) { $fim; exit 1 }
-    "PROXIMO: $semVideo; se nao, o video de boas-vindas: $video"
+    "PROXIMO: $proxVideo"
     'PRONTO'
-    exit 0
-}
-if (-not $Completo) {
-    "OK: $versao"
-    $feitos | ForEach-Object { "  $_" }
-    'Proximo passo: rodar o conferir.ps1 da pasta instalada (ve o que falta, como a chave do Gemini).'
-    'A skill aparece no Claude Code numa conversa nova (/respostas-estruturadas); no Codex, como $respostas-estruturadas.'
     exit 0
 }
 
 # ---- daqui para baixo, so no -Completo: a pessoa na janela, sem agente
 Diz "Pronto: $versao" Green
 $feitos | ForEach-Object { Diz $_ }
-$inst = Join-Path $Destino $nome
 
 Passo '2 de 4. PowerShell 7 (o programa que roda a skill)'
 $pwshExe = Achar-Pwsh
@@ -197,20 +233,18 @@ $pronto = ($fim -eq 'PRONTO')
 
 if ($pronto -and $pwshExe) {
     Passo 'O video de boas-vindas'
-    $boas = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'Respostas estruturadas\Boas-vindas'
     $ja = @(Get-ChildItem -LiteralPath $boas -Filter *.mp4 -File -ErrorAction SilentlyContinue)
     if ($ja.Count) { Diz "Ja existe, de uma instalacao anterior: $($ja[0].FullName)" Green }
     else {
-        Diz 'A propria skill se explica num video de uns 2 minutos, com a voz do Gemini: o que faz, como pedir e os dois niveis.'
-        Diz 'Gasta 1 ou 2 pedidos da cota gratis e leva uns 2 minutos para ficar pronto.'
+        Diz 'Um video curto, com voz, que mostra o que voce ganhou e como pedir.'
+        Diz 'E de graca e leva uns 2 minutos para ficar pronto.'
         if (Sim 'Gerar e abrir o video agora?') {
             Diz 'Gerando a voz, os slides e o video. Deixe esta janela aberta...'
-            & $pwshExe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $inst 'publicar.ps1') -Roteiro (Join-Path $inst 'primeiro-uso.roteiro.json') -Saida $boas | Out-Null
-            $res = @(Get-Content -LiteralPath (Join-Path $boas 'resultado.txt') -Encoding UTF8 -ErrorAction SilentlyContinue)
+            $res = @(Fazer-BoasVindas $pwshExe $inst)
             $mp4 = $res | ForEach-Object { if ($_ -match '^Video: (.+?\.mp4)') { $Matches[1] } } | Select-Object -First 1
             $pdf = $res | ForEach-Object { if ($_ -match '^PDF: (.+?\.pdf)') { $Matches[1] } } | Select-Object -First 1
             if ($mp4 -and (Test-Path -LiteralPath $mp4)) {
-                Diz "Pronto! Abrindo o video. Os arquivos (PDF, audio, video e nota) ficaram em $boas" Green
+                Diz "Pronto! Abrindo o video. Os arquivos (video, PDF e audio) ficaram em $boas" Green
                 Start-Process -FilePath $mp4
             }
             else {
@@ -227,9 +261,11 @@ if ($pronto -and $pwshExe) {
 
 if ($pronto -and $pwshExe) {
     Passo 'Como pedir daqui em diante'
-    Diz 'Abra o app do Claude na aba Code (no Chat ele nao roda programas no seu computador) e, numa conversa nova,'
-    Diz 'peca um "output estruturado" de qualquer assunto. Exemplo: "Fechei a spec: me da o checkpoint em output estruturado."'
-    Diz 'Para ver mais na tela, com numeros e graficos, diga "modo alto". Os arquivos ficam em Documentos\Respostas estruturadas.'
+    Diz 'Abra o app do Claude neste computador, clique em Code e escreva do seu jeito, como falaria com uma pessoa:'
+    Diz '  "Me explica num video como funciona o financiamento de um carro."'
+    Diz '  "Faz uma apresentacao sobre alimentacao saudavel."'
+    Diz '  "Me responde por audio: como tirar mancha de vinho?"'
+    Diz 'Nao gostou de algo? Diga o que mudar: "mais curto", "mais simples". Tudo fica em Documentos\Respostas estruturadas.'
     if (@($feitos | Where-Object { $_ -like 'Codex*' }).Count) { Diz 'No Codex, chame $respostas-estruturadas.' }
     exit 0
 }

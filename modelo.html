@@ -34,6 +34,16 @@
   .capa .sub { color: #b9cdea }
   .capa footer { color: #7f97b8 }
 
+  /* nivel padrao: o conteudo ocupa a altura da pagina em vez de parar no meio dela. Cada ponto e um cartao que cresce ate 100px
+     quando sobra espaco e volta ao tamanho de antes quando falta: slide que cabia continua cabendo. */
+  .slide { display: flex; flex-direction: column }
+  .miolo { flex: 1; display: flex; flex-direction: column; justify-content: center }
+  /* tabela ou texto sem pontos: um pouco acima do meio, perto do titulo (os espacos so usam o que sobra) */
+  .miolo:not(:has(ul))::before { content: ''; flex: 1 }
+  .miolo:not(:has(ul))::after { content: ''; flex: 3 }
+  .miolo ul { flex: 1; display: flex; flex-direction: column; gap: 10px; list-style: none; padding: 0; max-height: calc(var(--n) * 112px) }
+  .miolo li { flex: 1; display: flex; align-items: center; margin: 0; padding: 3px 14px; background: #f3f7fd; border-left: 6px solid #1f6feb; border-radius: 8px }
+
   /* ---- nivel alto: o visual dos decks de decisao (fundo claro quente, titulo que afirma, numeros, graficos e fonte) */
   body.alto { background: #f6f4ef; color: #1b2a41 }
   .alto .slide, .slide.alto { background: #f6f4ef; border-top: none; padding: 50px 72px 92px }
@@ -46,6 +56,7 @@
   .alto li::marker { color: #c55a11 }
   .alto ul { padding-left: 24px }
   .alto .fala { font-size: 23px }
+  .alto .slide, .slide.alto { display: block }
   .alto .corpo { display: flex; flex-direction: column; gap: 18px }
   .alto .duas { display: grid; grid-template-columns: 1.3fr 1fr; gap: 24px; align-items: start }
   .alto .col { display: flex; flex-direction: column; gap: 16px; min-width: 0 }
@@ -94,6 +105,7 @@
   .alto .fonte { position: absolute; left: 72px; right: 72px; bottom: 50px; margin: 0; font-size: 13px; color: #2f5fa7; text-decoration: underline }
   .alto footer { left: 72px; right: 72px; bottom: 22px; font-size: 13px; color: #9a9384 }
   .alto .nota { font-size: 15px; margin: 0; color: #5a6676 }
+  .alto .capa, .slide.capa { display: flex }
   .alto .capa { background: #14213d; color: #fff }
   .alto .capa .secao { color: #f0a35e }
   .alto .capa h2 { color: #fff; font-size: 56px }

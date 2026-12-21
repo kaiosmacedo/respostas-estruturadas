@@ -6,9 +6,11 @@
 #   pwsh -NoProfile -ExecutionPolicy Bypass -File guardar-chave.ps1 -Status [-Esperar <s>]   le o resultado (espera ate <s> segundos, no maximo 540)
 #   -Janela  (interno) e a propria janela que pede a chave.
 #   -Aqui [-AbrirPagina]  pede a chave nesta mesma janela (o instalar.ps1 -Completo, do INSTALAR.cmd); sai 0 se guardou ou manteve.
-#   -Mensagem  so imprime a MENSAGEM PARA A PESSOA (a mesma que o -AbrirPagina imprime), sem abrir nada.
+#   -Mensagem [-Passo <titulo>]  so imprime a MENSAGEM PARA A PESSOA (a mesma que o -AbrirPagina imprime), sem abrir nada. Com -Passo,
+#             a de outra secao do PRIMEIRO-USO.md (o instalar.ps1 usa para as mensagens dele).
+#   -Conversa <pasta>  a pasta da conversa do agente: entra no comando seguinte, que o -Status imprime quando a chave chega.
 # O comando nao fica esperando a pessoa: os comandos do agente caem em 2 a 10 minutos. Por isso abrir e ler sao dois passos.
-param([switch] $AbrirPagina, [switch] $Status, [int] $Esperar = 0, [switch] $Janela, [switch] $Aqui, [switch] $Mensagem)
+param([switch] $AbrirPagina, [switch] $Status, [int] $Esperar = 0, [switch] $Janela, [switch] $Aqui, [switch] $Mensagem, [string] $Passo = 'Passo 3', [string] $Conversa)
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
 $pagina = 'https://aistudio.google.com/apikey'
@@ -28,30 +30,33 @@ function Testar-Chave([string] $k) {
     }
 }
 
-# O que a pessoa precisa ler quando a pagina e a janela abrem: o bloco do passo 3 do PRIMEIRO-USO.md (UTF-8), ao lado.
+# O que a pessoa precisa ler em cada parada: o primeiro bloco da secao "## <Passo>" do PRIMEIRO-USO.md (UTF-8), ao lado. O do
+# passo 3 e o da chave, quando a pagina e a janela abrem.
 # Sai do proprio script para que nenhum agente abra a janela sem explicar, mesmo sem ter lido o guia (visto em 09/12/2026:
 # um pedido no meio de outra conversa abriu o navegador e a janela, e a pessoa nao soube o que fazer).
-function Mensagem-Chave {
+function Mensagem-Pronta([string] $secao = 'Passo 3') {
     $texto = ''
     $guia = Join-Path $PSScriptRoot 'PRIMEIRO-USO.md'
     if (Test-Path -LiteralPath $guia) {
         $t = [IO.File]::ReadAllText($guia, [Text.Encoding]::UTF8).Replace("`r`n", "`n")
-        $i = $t.IndexOf('## Passo 3')
+        $i = $t.IndexOf("## $secao")
         if ($i -ge 0) {
             $m = [regex]::Match($t.Substring($i), '(?s)```markdown\n(.*?)\n```')
             if ($m.Success) { $texto = $m.Groups[1].Value }
         }
     }
+    if (-not $texto -and $secao -ne 'Passo 3') { return }
     if (-not $texto) {
         $texto = "**Falta so a chave da voz.** Abri a pagina do Google AI Studio e uma janela chamada **Guardar a chave do Gemini** (se ela nao aparecer, esta na barra de tarefas).`n`n" +
-            "1. Entre com uma conta Google (um Gmail serve).`n2. Clique em **Create API key**.`n3. Copie a chave (comeca com AIza).`n" +
+            "1. Entre com uma conta Google (um Gmail serve).`n2. Clique em **Create API key**.`n3. Copie a chave, pelo botao de copiar.`n" +
             "4. Cole na janela com **Ctrl+V** e aperte **Enter**.`n`nNao precisa me avisar: assim que voce colar, eu sigo sozinho."
     }
-    'MENSAGEM PARA A PESSOA (mande agora, como texto normal, antes de esperar a chave: sem ela, a pessoa ve o navegador e a janela abrirem e nao sabe o que fazer):'
+    if ($secao -ne 'Passo 3') { 'MENSAGEM PARA A PESSOA (mande como texto normal; troque so o que estiver entre < >):' }
+    else { 'MENSAGEM PARA A PESSOA (mande agora, como texto normal, antes de esperar a chave: sem ela, a pessoa ve o navegador e a janela abrirem e nao sabe o que fazer):' }
     $texto -split "`n"
     'FIM DA MENSAGEM'
 }
-if ($Mensagem) { Mensagem-Chave; exit 0 }
+if ($Mensagem) { Mensagem-Pronta $Passo; exit 0 }
 
 function Pedir-Chave {
     Write-Host ''
@@ -60,11 +65,11 @@ function Pedir-Chave {
     Write-Host '  A chave e gratis e fica so neste computador. Na pagina do Google AI Studio que abriu no navegador'
     Write-Host "  ($pagina):"
     Write-Host '  1. Entre com uma conta Google (um Gmail serve). Na primeira vez, o Google pede para aceitar os termos.'
-    Write-Host '  2. Clique em "Create API key" (Criar chave de API). Se pedir um projeto, aceite o que o Google sugerir.'
-    Write-Host '  3. Copie a chave (a linha comprida que comeca com AIza), pelo botao de copiar ao lado dela.'
+    Write-Host '  2. Se ja houver uma chave na lista, use essa. Se nao, clique em "Create API key" (Criar chave de API) e aceite o que ele sugerir.'
+    Write-Host '  3. Copie a chave (uma linha comprida que comeca com AQ. ou AIza), pelo botao de copiar ao lado dela.'
     Write-Host '  4. Volte aqui, cole com Ctrl+V (ou o botao direito do mouse) e aperte Enter.'
     Write-Host ''
-    Write-Host '  A chave nao aparece enquanto voce cola: e de proposito.' -ForegroundColor DarkGray
+    Write-Host '  Ao colar, aparecem so asteriscos (****): e de proposito, para ninguem ver a chave.' -ForegroundColor DarkGray
     $antes = [Environment]::GetEnvironmentVariable('GEMINI_API_KEY', 'User')
     if ($antes) { Write-Host '  Ja existe uma chave guardada. Colar uma nova substitui; Enter vazio mantem a atual.' -ForegroundColor Yellow }
     Write-Host ''
@@ -85,7 +90,7 @@ function Pedir-Chave {
         if ($t.estado -eq 'valida') {
             $resultado = [ordered]@{ resultado = 'guardada'; detalhe = 'a chave vale e ficou na variavel GEMINI_API_KEY do usuario'; modelos_tts = $t.tts }
             Write-Host ''
-            Write-Host "  Pronto! A chave vale ($($t.tts) modelos de voz visiveis) e ficou guardada neste computador." -ForegroundColor Green
+            Write-Host "  Pronto! A chave funciona e ficou guardada neste computador." -ForegroundColor Green
         }
         else {
             # rede da empresa ou proxy: a chave pode estar certa; guarda e avisa que nao foi conferida
@@ -114,6 +119,16 @@ if ($Janela -or $Aqui) {
     exit 0
 }
 
+# O comando seguinte sai sempre daqui, com a pasta da conversa, para o agente nao precisar montar nada.
+$comConversa = if ($Conversa) { ' -Conversa "' + $Conversa + '"' } else { '' }
+function Proximo-Esperar {
+    "PROXIMO: depois de mandar a mensagem acima, ja e em segundo plano: powershell -NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -Status -Esperar 540$comConversa (volta assim que a pessoa colar; ela nao precisa avisar)"
+}
+function Proximo-Video {
+    $inst = Join-Path $PSScriptRoot 'instalar.ps1'
+    "PROXIMO: ja, sem perguntar: se a pessoa pediu a skill para uma tarefa, faca a tarefa pelo SKILL.md desta pasta, nesta conversa; se nao, diga numa linha que a chave chegou e que o video de boas-vindas leva uns 2 minutos, e rode em segundo plano: powershell -NoProfile -ExecutionPolicy Bypass -File `"$inst`" -BoasVindas$comConversa"
+}
+
 function Janela-Aberta {
     if (-not (Test-Path -LiteralPath $arqPid)) { return $false }
     $id = 0; [void][int]::TryParse((Get-Content -LiteralPath $arqPid -Raw).Trim(), [ref]$id)
@@ -128,9 +143,9 @@ if ($Status) {
         $r = Get-Content -LiteralPath $arqStatus -Raw -Encoding utf8 | ConvertFrom-Json
         Remove-Item -LiteralPath $arqStatus, $arqPid -Force -ErrorAction SilentlyContinue
         switch ($r.resultado) {
-            'guardada' { "OK: chave guardada e conferida com o Google ($($r.modelos_tts) modelos de voz visiveis). Ela ja vale para os proximos comandos."; exit 0 }
+            'guardada' { "OK: chave guardada e conferida com o Google ($($r.modelos_tts) modelos de voz visiveis). Ela ja vale para os proximos comandos."; Proximo-Video; exit 0 }
             'guardada-sem-conferir' { "GUARDADA SEM CONFERIR: $($r.detalhe). Rode o conferir.ps1 -TestarChave quando a internet deixar."; exit 0 }
-            'mantida' { 'OK: a pessoa manteve a chave que ja existia.'; exit 0 }
+            'mantida' { 'OK: a pessoa manteve a chave que ja existia.'; Proximo-Video; exit 0 }
             default { "NAO GUARDADA: $($r.detalhe)"; exit 1 }
         }
     }
@@ -141,7 +156,7 @@ if ($Status) {
 
 # ---- abrir: a pagina (se pedido) e a janela; volta na hora
 if ($env:OS -ne 'Windows_NT') { 'FALHOU: a skill so roda no Windows.'; exit 1 }
-if (Janela-Aberta) { 'JA ABERTA: a janela "Guardar a chave do Gemini" ja esta aberta (veja a barra de tarefas). Use -Status para ler o resultado.'; Mensagem-Chave; exit 2 }
+if (Janela-Aberta) { 'JA ABERTA: a janela "Guardar a chave do Gemini" ja esta aberta (veja a barra de tarefas). Use -Status para ler o resultado.'; Mensagem-Pronta; Proximo-Esperar; exit 2 }
 Remove-Item -LiteralPath $arqStatus, $arqPid -Force -ErrorAction SilentlyContinue
 if ($AbrirPagina) { Start-Process $pagina; "Abri a pagina do Google AI Studio no navegador: $pagina" }
 $pwsh = (Get-Process -Id $PID).Path
@@ -157,5 +172,5 @@ catch {
     exit 1
 }
 'ABERTA: uma janela do PowerShell chamada "Guardar a chave do Gemini" espera a pessoa colar a chave (se nao aparecer na frente, esta na barra de tarefas).'
-Mensagem-Chave
-"Ja, em segundo plano, rode: $exe -NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -Status -Esperar 540 (volta assim que a pessoa colar; ela nao precisa avisar)"
+Mensagem-Pronta
+Proximo-Esperar

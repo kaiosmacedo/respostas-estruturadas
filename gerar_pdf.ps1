@@ -57,7 +57,7 @@ function Cor($c, [int] $i) {
     if ($c -match '^#[0-9a-fA-F]{3,8}$') { return $c }
     $cores[$sequencia[$i % $sequencia.Count]]
 }
-function Lista($pontos, $f) { if ($pontos) { $i = 0; "<ul data-f='$f'>" + ((@($pontos) | ForEach-Object { $i++; "<li data-f='$f.$i'>$(Esc $_)</li>" }) -join '') + '</ul>' } }
+function Lista($pontos, $f) { if ($pontos) { $i = 0; "<ul data-f='$f' style='--n:$(@($pontos).Count)'>" + ((@($pontos) | ForEach-Object { $i++; "<li data-f='$f.$i'><span>$(Esc $_)</span></li>" }) -join '') + '</ul>' } }
 function Tabela($t, $f) {
     $i = 0
     $cab = (@($t.colunas) | ForEach-Object { "<th>$(Esc $_)</th>" }) -join ''
@@ -162,8 +162,8 @@ $slides = foreach ($s in $segs) {
     if ($s.nota) { $corpo += "<p class='nota' data-f='nota'>$(Esc $s.nota)</p>" }
     # Roteiro so de falas (sem campos visuais): o slide mostra a propria fala.
     if (-not $corpo -and $s.texto) { $corpo = "<p class='fala'>$(Esc $s.texto)</p>" }
-    $classe = if ($s.capa) { 'slide capa' } else { 'slide' }
-    "<section class='$classe'><h2>$(Esc $s.titulo)</h2>$corpo$rodape</section>"
+    if ($s.capa) { "<section class='slide capa'><h2>$(Esc $s.titulo)</h2>$corpo$rodape</section>" }
+    else { "<section class='slide'><h2>$(Esc $s.titulo)</h2><div class='miolo'>$corpo</div>$rodape</section>" }
 }
 
 # ---- quadros do video: o slide inteiro e, para cada foco, o mesmo slide com o alvo aceso (CSS [data-foco] / [data-on] do modelo)

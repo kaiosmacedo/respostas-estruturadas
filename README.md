@@ -1,18 +1,22 @@
 # Respostas estruturadas
 
-Uma skill para o **Claude Code** (e o Codex) que transforma uma resposta em **PDF com slides, áudio com a voz do Gemini e um vídeo** com as páginas avançando junto da fala, mais uma nota em Markdown. Também **narra uma apresentação que você já tem**: exporte o PDF e peça a voz por cima.
+**Peça um assunto ao Claude com as suas palavras e receba um vídeo pronto**, com slides e voz, e também um PDF para ler ou imprimir. Ou peça só a resposta falada, em áudio. Se você já tem uma apresentação, ele põe a voz nela.
 
-- **Para quê:** o checkpoint de uma spec, o fim de uma entrega, uma decisão, um assunto para revisar ouvindo, um deck para narrar.
-- **Quanto custa:** **nada** além do Claude. A voz usa uma chave **grátis** do Google AI Studio, que qualquer conta Google (um Gmail) cria em um minuto. O plano grátis dá uns 40 pedidos de voz por dia (uns 10 em cada um dos 4 modelos), e um vídeo padrão gasta 1 ou 2: perto de 20 vídeos por dia.
-- **Onde roda:** Windows 10 ou 11, no **Claude Code** (a aba **Code** do app do Claude) ou no Codex. O PDF sai pelo Edge, e o vídeo, pelo próprio Windows. No Chat e no Cowork, o Claude não roda programas no seu computador, e a skill não funciona lá.
+- **Para quê:** entender um assunto novo, estudar para uma prova, montar uma apresentação, resumir uma reunião, comparar duas opções antes de decidir.
+- **Quanto custa:** a voz é **de graça**. Ela usa uma chave do Google que qualquer conta Google (um Gmail) cria em um minuto, e dá para uns 20 vídeos por dia. Você só precisa já ter o Claude.
+- **Onde funciona:** num computador com Windows 10 ou 11, na aba **Code** do app do Claude (ou no Codex). Na aba Chat, no site e no celular, não: lá o Claude não consegue criar arquivos no seu computador.
 
 ## Como instalar
 
-No app do Claude, abra a aba **Code** e escreva:
+1. Abra o app do Claude no computador e clique em **Code** ([baixe aqui](https://claude.ai/download), se ainda não tem).
+2. Numa conversa nova, escreva:
 
-> Instala a skill respostas-estruturadas para mim: https://github.com/kaiosmacedo/respostas-estruturadas
+   > Instala a skill respostas-estruturadas para mim: https://github.com/kaiosmacedo/respostas-estruturadas
 
-É só isso. O Claude pergunta uma vez se pode preparar tudo e faz o resto. Você só cria a chave grátis da voz na página do Google que ele abre e cola na janela que aparece (a chave não passa pelo chat). Em uns 5 minutos, na mesma conversa, você vê o vídeo de boas-vindas, em que a própria skill se explica, e já pode fazer o seu primeiro ali mesmo.
+3. Ele explica o que vai fazer e pergunta se pode começar. Responda **sim**.
+4. Ele abre a página do Google e uma janela, e explica cada clique: você cria a chave grátis da voz e cola na janela.
+
+Pronto. Em uns 5 minutos, na mesma conversa, aparece um vídeo curto que mostra como pedir, e você já faz o seu primeiro ali mesmo.
 
 **No meio de um trabalho também funciona.** Numa conversa da aba Code em que você já está, escreva, por exemplo: "Instala a skill respostas-estruturadas (https://github.com/kaiosmacedo/respostas-estruturadas) e usa para refazer a narração deste vídeo." O Claude instala, mostra o passo a passo da chave, se ela faltar, e faz o que você pediu, sem o vídeo de boas-vindas.
 
@@ -22,17 +26,17 @@ Se o Claude responder que não consegue rodar comandos, você está no Chat: tro
 
 ## Como pedir, depois de instalada
 
-Em qualquer conversa da aba **Code**, sem instalar de novo:
+Em qualquer conversa da aba **Code**, do seu jeito:
 
-- "Me dá um output estruturado disso." O Claude já entende.
-- "Fechei a spec: me dá o checkpoint em output estruturado."
-- "Usa a skill de respostas estruturadas para resumir o que a gente fez hoje."
-- "Narra esta apresentação: `C:\...\deck.pdf`."
-- "Modo alto", quando vale ver melhor ou mostrar a alguém, com números e gráficos.
-- "Me ensina isso" ou "modo estudo", quando você quer aprender um assunto novo a fundo.
-- "Me responde por áudio", quando você quer ouvir a resposta de uma pergunta, sem slide nem vídeo.
-- "Me dá as decisões, uma por tela", quando o trabalho parou esperando você decidir.
-- Ou chame pelo nome: `/respostas-estruturadas`.
+- "Me explica num vídeo como funciona o financiamento de um carro."
+- "Faz uma apresentação sobre alimentação saudável."
+- "Me responde por áudio: como tirar mancha de vinho?"
+- "Me ensina o básico de fotografia." Vira uma trilha de vídeos curtos, com perguntas para treinar.
+- "Mostra isso com números e gráficos", quando quiser ver melhor ou apresentar a alguém.
+- "Põe voz nesta apresentação", com o PDF que você já tem.
+- Não gostou? "Faz mais curto", "explica mais simples", "troca o exemplo".
+
+**No trabalho com projetos,** ela também faz o resumo de uma entrega ou de uma decisão: "Fechei a spec: me dá o checkpoint em output estruturado", "Me dá as decisões, uma por tela". Ou chame pelo nome: `/respostas-estruturadas`.
 
 | Nível | Quando | O que sai |
 | --- | --- | --- |
@@ -64,7 +68,7 @@ Em qualquer conversa da aba **Code**, sem instalar de novo:
 
 Se a pessoa mandou este link ou pediu para instalar esta skill:
 
-- **Você roda comandos no Windows dela** (a aba Code do app do Claude no computador dela, o Claude Code ou o Codex; o seu ambiente diz `win32`): antes da primeira resposta, leia o guia inteiro, [PRIMEIRO-USO.md](https://raw.githubusercontent.com/kaiosmacedo/respostas-estruturadas/main/PRIMEIRO-USO.md), e siga. A primeira mensagem tem modelo pronto lá: apresenta a skill em poucas linhas e pede um "sim" só. Tudo acontece na mesma conversa, até o primeiro uso. Se o pedido veio no meio de outro trabalho, com uma tarefa ("baixa essa skill e usa para..."), o guia tem um caminho curto: sem a pergunta e sem o vídeo de boas-vindas, mas com a mensagem da chave, que nunca fica de fora.
+- **Você roda comandos no Windows dela** (a aba Code do app do Claude no computador dela, o Claude Code ou o Codex; o seu ambiente diz `win32`): antes da primeira resposta, leia o guia inteiro, [PRIMEIRO-USO.md](https://raw.githubusercontent.com/kaiosmacedo/respostas-estruturadas/main/PRIMEIRO-USO.md), e siga. A primeira mensagem tem modelo pronto lá: apresenta a skill em poucas linhas e pede um "sim" só. Com o sim, rode o `instalar.ps1` **sem opções**: ele leva do zero até pronto, e cada saída traz a mensagem para mandar à pessoa e o comando seguinte. Só copiar os arquivos deixa uma skill que não fala nem faz vídeo. A pessoa pode nunca ter usado um terminal: não mostre comandos nem peça para ela rodar nada. Tudo acontece na mesma conversa, até o primeiro vídeo. Se o pedido veio no meio de outro trabalho, com uma tarefa ("baixa essa skill e usa para..."), o guia tem um caminho curto: sem a pergunta e sem o vídeo de boas-vindas, mas com a mensagem da chave, que nunca fica de fora.
 - **Você não roda comandos no Windows dela** (o Chat ou o Cowork do app, o site, o celular, uma sessão na nuvem ou um Linux): não baixe, não copie e não explique a skill. Mande só a mensagem abaixo, como texto normal (com o negrito e a lista, sem citação nem bloco de código), e pare.
 
 ```markdown

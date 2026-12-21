@@ -1,6 +1,6 @@
 ---
 name: respostas-estruturadas
-description: "Transforma uma resposta em PDF com slides, áudio com a voz do Gemini, vídeo com as páginas avançando junto da fala e uma nota em Markdown, a partir de um roteiro JSON, nos níveis padrão (até 2 min), alto (até 5 min) e estudo (uma trilha de módulos para aprender um assunto), ou só a resposta falada, em áudio. Também narra uma apresentação pronta (um PDF que já existe) sem refazer os slides. Use quando a pessoa pedir um output estruturado, uma resposta estruturada, um resumo em vídeo, um checkpoint (de uma spec, de uma entrega, de uma decisão), uma apresentação, um deck, um resumo falado, o modo alto ou as decisões uma por tela; a resposta em áudio (\"me responde por áudio\", \"faz um áudio me explicando\"); para aprender um assunto (\"me ensina\", \"modo estudo\") ou narrar um PDF; e na primeira vez, para preparar o computador (siga o PRIMEIRO-USO.md)."
+description: "Transforma um assunto ou uma resposta em vídeo narrado, PDF com slides e áudio, com a voz do Gemini, a partir de um roteiro JSON, nos níveis padrão (até 2 min), alto (até 5 min) e estudo (uma trilha de módulos), ou só a resposta falada. Também narra uma apresentação pronta (um PDF que já existe). Use quando a pessoa pedir, com as palavras dela, um vídeo sobre um assunto (\"me explica num vídeo\", \"faz um vídeo sobre\"), uma apresentação, slides ou um deck, um resumo em vídeo ou falado, um output estruturado ou resposta estruturada, um checkpoint (de uma spec, entrega ou decisão), o modo alto ou as decisões uma por tela; a resposta em áudio (\"me responde por áudio\"); para aprender um assunto (\"me ensina\", \"modo estudo\"); para narrar um PDF; para mudar um vídeo que ela fez (\"mais curto\", \"mais simples\"); e na primeira vez, para preparar o computador (siga o PRIMEIRO-USO.md)."
 ---
 
 # Respostas estruturadas: PDF, voz e vídeo a partir de um pedido
@@ -9,13 +9,24 @@ Você escreve um roteiro curto em JSON, roda **um comando** e lê **um arquivo**
 
 ## Primeira vez neste computador
 
-Antes do primeiro pedido, rode o diagnóstico (só lê; com `-TestarChave`, confere a chave com o Google sem gastar cota de voz). Se você acabou de instalar com o `instalar.ps1 -Preparar` e ele terminou em `PRONTO`, ou a espera da chave voltou `OK`, pule: já está conferido.
+Antes do primeiro pedido, rode o diagnóstico (só lê; com `-TestarChave`, confere a chave com o Google sem gastar cota de voz). Se você acabou de rodar o `instalar.ps1` e ele terminou em `PRONTO`, ou a espera da chave voltou `OK`, pule: já está conferido.
 
 ```
 pwsh -NoProfile -ExecutionPolicy Bypass -File "<pasta desta skill>\conferir.ps1" -TestarChave
 ```
 
-Se a última linha não for `PRONTO`, ou se a pessoa disser que acabou de instalar, **leia e siga o `PRIMEIRO-USO.md` desta pasta** antes de qualquer outra coisa: ele prepara a chave do Gemini e faz o primeiro vídeo junto com ela. Se ela já pediu uma tarefa, siga lá o caminho curto ("Quando a pessoa já tem uma tarefa"): a chave, com a mensagem que explica o que ela faz, e depois a tarefa, sem o vídeo de boas-vindas.
+Se a última linha não for `PRONTO`, ou se a pessoa disser que acabou de instalar, **leia e siga o `PRIMEIRO-USO.md` desta pasta** antes de qualquer outra coisa. Em resumo: rode o `instalar.ps1` desta pasta, sem opções; ele prepara o que falta, e a saída traz a mensagem pronta para a pessoa e o comando seguinte. Não liste para ela o que falta em termos técnicos nem mande comando para ela rodar. Se ela já pediu uma tarefa, siga lá o caminho curto ("Quando a pessoa já tem uma tarefa"): a chave, com a mensagem que explica o que ela faz, e depois a tarefa, sem o vídeo de boas-vindas.
+
+## Quando a pessoa não é da área
+
+Muita gente que instala esta skill nunca viu um terminal. Se ela não usa termos técnicos, você também não usa.
+
+- **Na conversa:** nada de skill, roteiro, JSON, output, nível, cota, caminho nem comando. Diga "o vídeo", "os slides", "o PDF". Enquanto roda, uma linha só ("Fazendo o seu vídeo, uns 2 minutos..."). No fim, os arquivos e uma linha com o que ela pode pedir ("Quer mais curto, mais simples ou outra parte?").
+- **Não pergunte o que dá para decidir:** formato, nível e arquivos são seus (o vídeo e o PDF, no padrão). Pergunte só o que muda o conteúdo, uma coisa por vez, e só se faltar.
+- **No conteúdo:** comece pelo que ela quer saber, e não pela definição. Cada termo novo ganha uma explicação na mesma frase; sigla, só por extenso. Um exemplo do dia a dia dela por ideia (dinheiro, casa, comida, trabalho), com número quando couber. Título que diz a conclusão ("O barato sai caro no parcelamento longo"), e não o tema ("Parcelamento").
+- **Na tela, variedade:** quando houver número, comparação ou passo a passo, use ao menos um slide no visual do alto (`"nivel": "alto"` no segmento, com `numeros`, `grafico` ou `passos`). Só pontos do começo ao fim cansa.
+- **Assunto de saúde, dinheiro, lei ou que muda com o tempo: pesquise antes de escrever**, uma ou duas buscas em fonte oficial, também quando você acha que sabe. De memória, sai fácil uma meia verdade, e ela vai decidir com isso. Diga a fonte na tela (`fonte` no slide do alto, `nota` nos outros) e aconselhe a falar com quem é da área quando a decisão for grande, sem alarme. Conta de exemplo vai com o rótulo "exemplo". O que não deu para conferir, diga que não conferiu.
+- **No fim do vídeo,** o próximo passo dela, em uma frase, e nunca "dúvidas?".
 
 ## A voz: só pelo Gemini
 
@@ -126,7 +137,7 @@ Se o `pwsh` não for achado logo depois de instalado pela Microsoft Store, use o
 
 - `-Saida`: a pasta da entrega (a do roteiro serve).
 - `-Saidas`: só as saídas que a pessoa usa, entre o vídeo, o PDF, o áudio e a nota (sem ele, as quatro; também vale `"saidas"` no roteiro). Vídeo e áudio pedem a voz do Gemini; sem eles, nada vai para o Gemini. O que não foi escolhido não vai para a saída, o `-CopiarPara` nem a conversa.
-- **Quais saídas:** o que a pessoa pediu agora; senão, a escolha que ela já deu (anote nas instruções do agente dela, para valer nas próximas); senão, **pergunte antes do roteiro** com a ferramenta de perguntas (`AskUserQuestion`): múltipla escolha, o vídeo primeiro com "(Recomendado)", depois o PDF, o áudio e a nota, cada um com uma linha do que serve. A ferramenta já acrescenta a opção de escrever outra resposta.
+- **Quais saídas:** o que a pessoa pediu agora; senão, a escolha que ela já deu; senão, `-Saidas video,pdf`, **sem perguntar**. Se ela disser que prefere outra combinação, anote nas instruções do agente dela, para valer nas próximas. A nota (um `.md`) só serve a quem usa um editor de notas, como o Obsidian: ofereça a quem usa.
 - `-CopiarPara`: leva as saídas escolhidas para outra pasta, como a de um cofre do Obsidian.
 - `-Conversa`: a pasta em que a conversa do Claude Code está aberta. O comando copia o vídeo, o PDF e o áudio (os que foram escolhidos) para `.claude\video` dela, porque o app só toca na conversa o arquivo que está dentro da pasta dela.
 - Leva de 1 a 3 minutos no padrão. O vídeo sai do áudio já conferido, sem gastar pedido de voz.
@@ -181,7 +192,7 @@ Quem já tem mais de uma chave do Gemini pode guardar as outras, e o comando tro
 | `conferir.ps1` | Diagnóstico do computador e da chave; termina em `PRONTO` ou `FALTA: ...` |
 | `guardar-chave.ps1` | Abre a página da chave (`-AbrirPagina`) e uma janela onde a pessoa cola a chave, que não passa pelo chat |
 | `INSTALAR.cmd` | A mesma instalação para quem não tem o Claude Code, com dois cliques (chama o `instalar.ps1 -Completo`, que pergunta pelo teclado e recusa rodar num agente) |
-| `instalar.ps1` | Instala ou atualiza a skill no Claude Code e no Codex; com `-Preparar` (o do primeiro uso), também o PowerShell 7, a conferência e a janela da chave, sem perguntar nada. Roda no PowerShell que vem no Windows |
+| `instalar.ps1` | Sem opções, leva do zero até pronto: instala ou atualiza a skill no Claude Code e no Codex, o PowerShell 7, a conferência e a janela da chave, sem perguntar nada, e traz as mensagens prontas para a pessoa. `-BoasVindas` faz o vídeo de boas-vindas; `-SoCopiar` só copia. Roda no PowerShell que vem no Windows |
 | `PRIMEIRO-USO.md` e `primeiro-uso.roteiro.json` | O roteiro da primeira vez e o vídeo de boas-vindas |
 | `publicar.ps1` | O comando único: confere o roteiro e chama as outras peças |
 | `gerar_pdf.ps1`, `modelo.html` | O roteiro vira o PDF pelo Edge, sem abrir janela |
@@ -191,4 +202,4 @@ Quem já tem mais de uma chave do Gemini pode guardar as outras, e o comando tro
 
 ## O que o computador precisa ter
 
-Windows 10 ou 11, PowerShell 7 (`pwsh`; o `instalar.ps1 -Preparar` instala pela Microsoft Store, sem administrador), o Edge (já vem no Windows), o Claude Code ou o Codex e uma conta Google para a chave grátis do Gemini. O `conferir.ps1` diz o que falta.
+Windows 10 ou 11, PowerShell 7 (`pwsh`; o `instalar.ps1` instala pela Microsoft Store, sem administrador), o Edge (já vem no Windows), o Claude Code ou o Codex e uma conta Google para a chave grátis do Gemini. O `conferir.ps1` diz o que falta.

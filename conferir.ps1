@@ -18,27 +18,27 @@ if ($PSVersionTable.PSVersion.Major -ge 7) { Ok "PowerShell $($PSVersionTable.PS
 elseif (Get-Command pwsh -ErrorAction SilentlyContinue) { Ok 'PowerShell 7 instalado (este diagnostico rodou no 5.1)' }
 elseif (Test-Path -LiteralPath (Join-Path $env:LOCALAPPDATA 'Microsoft\WindowsApps\pwsh.exe')) { Ok "PowerShell 7 instalado pela loja, fora do PATH deste processo: use $env:LOCALAPPDATA\Microsoft\WindowsApps\pwsh.exe" }
 elseif (Test-Path -LiteralPath (Join-Path $env:ProgramFiles 'PowerShell\7\pwsh.exe')) { Ok "PowerShell 7 instalado, fora do PATH deste processo: use $env:ProgramFiles\PowerShell\7\pwsh.exe" }
-else { Falta 'powershell7' 'PowerShell 7: nao instalado. O instalar.ps1 -Preparar instala; ou, sem administrador: winget install --id 9MZ1SNWT0N5D --source msstore --accept-package-agreements. O pwsh funciona logo depois (se nao, pelo caminho %LOCALAPPDATA%\Microsoft\WindowsApps\pwsh.exe).' }
+else { Falta 'powershell7' 'PowerShell 7 (gratis, da Microsoft): nao instalado. O instalar.ps1 desta pasta, sem opcao, instala sozinho, sem administrador.' }
 
 if (Get-Command powershell.exe -ErrorAction SilentlyContinue) { Ok 'Windows PowerShell 5.1 (monta o video)' }
 else { Falta 'powershell51' 'Windows PowerShell 5.1 (powershell.exe) nao encontrado: ele vem com o Windows e monta o video.' }
 
 $edge = @("${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe", "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe") |
     Where-Object { $_ -and (Test-Path -LiteralPath $_) } | Select-Object -First 1
-if ($edge) { Ok 'Microsoft Edge (gera o PDF)' } else { Falta 'edge' 'Microsoft Edge nao encontrado: ele gera o PDF. Peca a instalacao a TI ou: winget install --id Microsoft.Edge -e' }
+if ($edge) { Ok 'Microsoft Edge (gera o PDF)' } else { Falta 'edge' 'Microsoft Edge nao encontrado: ele gera o PDF. Rode: winget install --id Microsoft.Edge -e --accept-package-agreements --accept-source-agreements (ou a pessoa pede a TI).' }
 
 $instalada = @()
 foreach ($par in @(@('Claude Code', (Join-Path $HOME '.claude\skills\respostas-estruturadas')), @('Codex', (Join-Path $HOME '.codex\skills\respostas-estruturadas')))) {
     if (Test-Path -LiteralPath (Join-Path $par[1] 'SKILL.md')) { $instalada += $par[0] }
 }
 if ($instalada) { Ok "Skill instalada no $($instalada -join ' e no ')" }
-else { Falta 'instalar' 'Skill ainda nao instalada: de dois cliques no INSTALAR.cmd do pacote (ou rode o instalar.ps1).' }
+else { Falta 'instalar' 'Skill ainda nao instalada: de dois cliques no INSTALAR.cmd do pacote (ou rode o instalar.ps1, sem opcao).' }
 
 # A chave: so diz se existe e se vale. O valor nunca sai daqui. A do usuario vem antes (e a que o guardar-chave troca).
 $chave = [Environment]::GetEnvironmentVariable('GEMINI_API_KEY', 'User')
 if (-not $chave) { $chave = $env:GEMINI_API_KEY }
 if (-not $chave) {
-    Falta 'chave' 'Chave do Gemini: ainda nao guardada (variavel GEMINI_API_KEY do usuario). Rode o guardar-chave.ps1 -AbrirPagina.'
+    Falta 'chave' 'Chave do Gemini: ainda nao guardada (variavel GEMINI_API_KEY do usuario). O instalar.ps1 desta pasta, sem opcao, abre a pagina e a janela e traz o passo a passo para a pessoa.'
 }
 elseif ($chave -match '\s' -or $chave.Length -lt 30) {
     Falta 'chave' 'Chave do Gemini: a guardada nao tem cara de chave (espaco ou curta demais). Rode o guardar-chave.ps1 -AbrirPagina de novo.'
@@ -70,5 +70,10 @@ else {
 $docs = [Environment]::GetFolderPath('MyDocuments')
 if ($docs) { Ok "As entregas vao, por padrao, para $docs\Respostas estruturadas" }
 
-if ($falta.Count) { "FALTA: $((@($falta) | Select-Object -Unique) -join ', ')"; exit 1 }
+if ($falta.Count) {
+    # quem le isto e um agente: o conserto e um comando dele, e nunca um comando para a pessoa copiar (visto em 21/12/2026)
+    "PROXIMO: rode voce mesmo o instalar.ps1 desta pasta, sem opcao: ele resolve o que falta e traz a mensagem pronta para a pessoa. Nao mande comando para ela: powershell -NoProfile -ExecutionPolicy Bypass -File `"$(Join-Path $PSScriptRoot 'instalar.ps1')`""
+    "FALTA: $((@($falta) | Select-Object -Unique) -join ', ')"
+    exit 1
+}
 'PRONTO'
