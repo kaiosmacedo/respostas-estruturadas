@@ -48,7 +48,8 @@ Em qualquer conversa da aba **Code**, do seu jeito:
 ## Bom saber
 
 - **A chave é sua e fica no seu computador**, na variável `GEMINI_API_KEY`. Nunca cole a chave no chat.
-- **A cota grátis** volta todo dia às 5h (horário de Brasília). Quando um modelo esgota, a skill passa sozinha para o próximo. Se você já tem mais de uma chave, ela tenta o mesmo modelo nas outras antes, para a voz não mudar no meio do vídeo.
+- **A cota grátis** volta todo dia às 5h (horário de Brasília). Quando um modelo esgota, a skill passa sozinha para o próximo.
+- **Mais de uma chave:** guarde quantas tiver (diga ao Claude "quero guardar outra chave"). Quando uma chega ao limite do dia, a skill passa para a próxima, com a mesma voz. O limite é de cada projeto do Google, e não de cada chave: as de projetos diferentes somam, e as do mesmo projeto dividem. Use projetos que você já tem: os [termos do Google](https://developers.google.com/terms) não permitem tentar contornar o limite. Para muito mais volume, dá para ativar a cobrança no Google AI Studio.
 - **Se a voz pular a fala de um slide,** a skill percebe pela transcrição e refaz só aquele trecho, em vez de entregar o vídeo calado.
 - Só o texto da fala sai do computador, para o Google gerar a voz: o PDF, os slides e o vídeo são montados nele. Por isso, nada de nome de cliente, valores ou dado pessoal na fala; a tela mostra, a fala aponta.
 

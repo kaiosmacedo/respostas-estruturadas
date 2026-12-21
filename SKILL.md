@@ -177,10 +177,10 @@ A cota grátis é por projeto do Google (o da chave), por modelo e por dia (uns 
 
 ### Mais de uma chave (opcional)
 
-Quem já tem mais de uma chave do Gemini pode guardar as outras, e o comando troca sozinho:
+Quem tem mais de uma chave do Gemini pode guardar todas, e o comando troca sozinho quando uma chega ao limite do dia:
 
-- **Como guardar:** variáveis de ambiente do usuário `GEMINI_API_KEY_2`, `GEMINI_API_KEY_3`… (até `_9`) ou, uma por linha, o arquivo `%LOCALAPPDATA%\respostas-estruturadas\chaves-gemini.txt`. Para a chave não passar pelo chat, a própria pessoa roda numa janela do PowerShell dela: `[Environment]::SetEnvironmentVariable('GEMINI_API_KEY_2', (Read-Host 'cole a chave' -AsSecureString | ForEach-Object { [Net.NetworkCredential]::new('', $_).Password }), 'User')`.
-- **Duas chaves do mesmo projeto do Google dividem a mesma cota:** o limite é do projeto, não da chave. E os termos das APIs do Google proíbem tentar contornar os limites: não sugira abrir contas ou projetos para ganhar cota, e não crie conta nem chave pela pessoa.
+- **Como guardar:** rode `guardar-chave.ps1 -AbrirPagina -Outra` e siga o passo 5 do `PRIMEIRO-USO.md`, que traz a mensagem para a pessoa. A chave vai para a próxima vaga (`GEMINI_API_KEY_2` até `_9`), sem passar pelo chat. Da décima em diante, a própria pessoa põe uma por linha no arquivo `%LOCALAPPDATA%\respostas-estruturadas\chaves-gemini.txt`.
+- **O limite é do projeto do Google, e não da chave:** chaves de projetos diferentes somam, e duas do mesmo projeto dividem a mesma cota. Os termos das APIs do Google proíbem tentar contornar os limites: a pessoa guarda as chaves que já tem; não sugira abrir contas ou projetos para ganhar cota, e não crie conta nem chave por ela. Para muito mais volume, o caminho do Google é ativar a cobrança.
 - **A ordem:** o mesmo modelo em todas as chaves, para a voz não mudar no meio do vídeo; só quando nenhuma tem mais cota dele entra o próximo modelo da lista. Uma chave inválida, vencida ou bloqueada sai da vez, e a próxima assume com o mesmo modelo. Quando o erro é do modelo, o comando passa para o próximo modelo.
 - **Antes de dizer que a cota acabou, olhe todas as chaves:** `audio\gerar_audio_gemini.ps1 -Roteiro <roteiro.json> -Saida <pasta> -Planejar` mostra, sem gastar pedido, o uso de cada chave por modelo e quantos pedidos sobram.
 - **A chave nunca aparece** no chat, em log nem no roteiro: o que circula é o rótulo ("a chave 2 assumiu"). Esgotadas todas, pare e pergunte à pessoa; nunca troque de provedor.
@@ -190,7 +190,7 @@ Quem já tem mais de uma chave do Gemini pode guardar as outras, e o comando tro
 | Peça | O que faz |
 | --- | --- |
 | `conferir.ps1` | Diagnóstico do computador e da chave; termina em `PRONTO` ou `FALTA: ...` |
-| `guardar-chave.ps1` | Abre a página da chave (`-AbrirPagina`) e uma janela onde a pessoa cola a chave, que não passa pelo chat |
+| `guardar-chave.ps1` | Abre a página da chave (`-AbrirPagina`) e uma janela onde a pessoa cola a chave, que não passa pelo chat; com `-Outra`, guarda mais uma |
 | `INSTALAR.cmd` | A mesma instalação para quem não tem o Claude Code, com dois cliques (chama o `instalar.ps1 -Completo`, que pergunta pelo teclado e recusa rodar num agente) |
 | `instalar.ps1` | Sem opções, leva do zero até pronto: instala ou atualiza a skill no Claude Code e no Codex, o PowerShell 7, a conferência e a janela da chave, sem perguntar nada, e traz as mensagens prontas para a pessoa. `-BoasVindas` faz o vídeo de boas-vindas; `-SoCopiar` só copia. Roda no PowerShell que vem no Windows |
 | `PRIMEIRO-USO.md` e `primeiro-uso.roteiro.json` | O roteiro da primeira vez e o vídeo de boas-vindas |

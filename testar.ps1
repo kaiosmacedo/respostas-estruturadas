@@ -320,6 +320,24 @@ Set-Content -LiteralPath (Join-Path $tempInst 'respostas-estruturadas-chave.json
 $saiu = & $rodarInst '' ".\guardar-chave.ps1 -Status -Conversa 'C:\minha conversa'"
 if ($saiu -notmatch '^OK: [\s\S]*\nPROXIMO: .*instalar\.ps1" -BoasVindas -Conversa "C:\\minha conversa"$') { throw "Com a chave guardada, o -Status deveria trazer o comando do video de boas-vindas: $saiu" }
 
+# Mais uma chave (-Outra): vai para a primeira vaga, recusa a repetida e nao mexe nas outras. Uma copia do script que le e grava as
+# variaveis so do proprio processo (nunca as do usuario), com o teclado e o Google falsos.
+$gcTexto = [IO.File]::ReadAllText((Join-Path $pac 'guardar-chave.ps1'))
+[IO.File]::WriteAllText((Join-Path $pacFalso 'guardar-chave.ps1'), $gcTexto.Replace("'User'", "'Process'"))
+if ([regex]::Matches($gcTexto, "EnvironmentVariable\(").Count -ne [regex]::Matches($gcTexto, "EnvironmentVariable\([^)]*'User'\)").Count) { throw 'O guardar-chave.ps1 deveria sempre dizer User ao ler ou gravar a chave: o teste depende disso.' }
+$falsas = @'
+{ }; 2..9 | ForEach-Object { [Environment]::SetEnvironmentVariable('GEMINI_API_KEY_' + $_, $null) }
+$env:GEMINI_API_KEY = 'a' * 39; $env:GEMINI_API_KEY_3 = 'c' * 39; $global:fila = [Collections.Queue]@(('c' * 39), ('b' * 39))
+function global:Read-Host([switch] $AsSecureString) { ConvertTo-SecureString $global:fila.Dequeue() -AsPlainText -Force }
+function global:Start-Sleep { }
+function global:Invoke-RestMethod { [pscustomobject]@{ models = @([pscustomobject]@{ name = 'x-tts' }) } }
+
+'@
+$saiu = & $rodarInst '' ($falsas + '.\guardar-chave.ps1 -Janela -Outra; ''vagas: '' + ($env:GEMINI_API_KEY -eq (''a'' * 39)) + ($env:GEMINI_API_KEY_2 -eq (''b'' * 39)) + ($env:GEMINI_API_KEY_3 -eq (''c'' * 39)); .\guardar-chave.ps1 -Status -Outra')
+if ($saiu -notmatch 'ja esta guardada[\s\S]*\nvagas: TrueTrueTrue\nOK: [\s\S]*\nPROXIMO: [^\n]*3 chaves' -or $saiu -match 'BoasVindas') { throw "Mais uma chave deveria ir para a vaga 2, com a repetida recusada: $saiu" }
+$saiu = & $rodarInst '' ($falsas + '.\guardar-chave.ps1 -AbrirPagina -Outra')
+if ($saiu -notmatch 'Vamos guardar mais uma chave[\s\S]*outro projeto[\s\S]*\nPROXIMO: [^\n]*-Status -Esperar 540 -Outra') { throw "O -Outra deveria trazer a mensagem do passo 5 e a espera com -Outra: $saiu" }
+
 # Voz muda no video: 2 s zerados numa copia de um tom sao achados; a copia igual passa. (O video e recusado por isto.)
 Import-Module (Join-Path $aqui 'audio\GeminiAudio.psm1') -Force
 $tom = [byte[]]::new(8000 * 2 * 6); for ($j = 1; $j -lt $tom.Length; $j += 2) { $tom[$j] = if (($j -shr 5) % 2) { 0x20 } else { 0xE0 } }

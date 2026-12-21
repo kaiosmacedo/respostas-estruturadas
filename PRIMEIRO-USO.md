@@ -23,7 +23,7 @@ Ela pode estar usando o Claude pela primeira vez e não saber o que é skill, ch
 ## Como conduzir
 
 - **Uma pergunta só, no começo** (passo 1). O "sim" vale para tudo o que a pergunta lista: baixar, instalar, o PowerShell 7, abrir a página e a janela da chave e fazer o vídeo de boas-vindas. Não peça de novo a cada passo. Pergunte outra vez só o que sair dessa lista. Quando ela já tem uma tarefa, nenhuma pergunta: o pedido já autoriza instalar.
-- **Tudo acontece nesta conversa**, até o primeiro vídeo dela (passo 5). Não mande abrir outra conversa: a skill só aparece na lista do `/` numa conversa nova, mas já funciona aqui, pelo `SKILL.md` da pasta instalada (a linha `SKILL:` do passo 2).
+- **Tudo acontece nesta conversa**, até o primeiro vídeo dela (passo 6). Não mande abrir outra conversa: a skill só aparece na lista do `/` numa conversa nova, mas já funciona aqui, pelo `SKILL.md` da pasta instalada (a linha `SKILL:` do passo 2).
 - **Quer ler os scripts antes de rodar?** Leia, em silêncio. O começo do `instalar.ps1` diz tudo o que ele faz: nada pede administrador, a pasta anterior é guardada, e a chave nunca é mostrada.
 - **A chave nunca passa pelo chat.** Não leia, não mostre nem imprima a variável `GEMINI_API_KEY`. Se a pessoa colar a chave na conversa, diga, sem repetir a chave, para apagá-la no Google AI Studio (a lixeira ao lado dela) e criar outra; a nova vai pela janela.
 - Termos de uso e cliques nas páginas do Google são da pessoa: você diz onde clicar, ela clica.
@@ -172,6 +172,8 @@ Junto do vídeo, esta mensagem, com a pasta que a saída traz no lugar de `<past
 - "Faz uma apresentação sobre alimentação saudável para eu mostrar na escola."
 - "Me responde por áudio: como tirar mancha de vinho?"
 
+**Vai fazer muitos vídeos?** Dá para guardar mais de uma chave da voz. Quando uma chega ao limite do dia, eu passo para a próxima sozinho. Se quiser, me diga "quero guardar outra chave".
+
 **Sobre o que você quer o primeiro?** Se preferir deixar para depois, tudo bem: os arquivos deste ficaram em `<pasta>`.
 ```
 
@@ -187,9 +189,32 @@ A voz é só a do Gemini: **não troque por outra voz**. Diga o motivo em palavr
 É só me escrever "faz o vídeo de boas-vindas" que eu tento de novo.
 ```
 
-## Passo 5. O primeiro dela (nesta conversa)
+## Passo 5. Mais chaves da voz (só se ela quiser)
 
-Leia o `SKILL.md` da linha `SKILL:` e siga, **aqui mesmo**. Se ela não quiser agora, vá ao passo 6.
+Um passo opcional, que vale aqui ou em qualquer dia: ela pede outra chave, pergunta como fazer mais vídeos ou diz que a cota não basta. Se ela não falou de chave, não insista: vá ao passo 6.
+
+Rode `guardar-chave.ps1 -AbrirPagina -Outra -Conversa <pasta desta conversa>`, da pasta instalada. A chave nova vai para a próxima vaga, e as que já existem continuam. Como no passo 3, mande a mensagem e rode em segundo plano a linha `PROXIMO:`.
+
+```markdown
+**Vamos guardar mais uma chave da voz.** Abri a **página do Google** e a janela **Guardar a chave do Gemini**.
+
+1. Na página, copie uma chave que seja de **outro projeto** seu do Google.
+2. Na janela, aperte **Ctrl+V** e depois **Enter**.
+
+**Como funciona:** você pode guardar quantas chaves tiver. Quando uma chega ao limite do dia, eu passo para a próxima sozinho, com a mesma voz. Você não precisa fazer nada.
+
+**O que faz o limite aumentar:** ele é de cada **projeto** do Google, e não de cada chave. Duas chaves do mesmo projeto dividem o mesmo limite. As de projetos diferentes somam: cada um dá uns 20 vídeos por dia.
+
+**Uma regra do Google:** use projetos que você já tem. Ele não permite tentar driblar o limite, como criar contas ou projetos só para isso. Para usar muito mais, o caminho é ativar a cobrança no Google AI Studio, e aí a voz passa a ser paga.
+```
+
+Não crie conta, projeto nem chave por ela, e não sugira criar para ganhar cota. Se ela só tem um projeto, diga que uma chave a mais dele não aumenta nada, e que o limite volta todo dia às 5h (horário de Brasília).
+
+Quando o comando voltar: `OK`, siga a linha `PROXIMO:`; `NAO GUARDADA` com "ja estava guardada", ela copiou a mesma chave de antes; o resto, como no passo 3.
+
+## Passo 6. O primeiro dela (nesta conversa)
+
+Leia o `SKILL.md` da linha `SKILL:` e siga, **aqui mesmo**. Se ela não quiser agora, vá ao passo 7.
 
 - **Um assunto que ela quer entender ou mostrar:** escreva o roteiro no nível padrão (seção 1 do `SKILL.md`), com a seção "Quando a pessoa não é da área" valendo, e rode numa pasta com o nome do assunto. Não pergunte formato, nível nem quais arquivos: faça o vídeo e o PDF. Pergunte só o que muda o conteúdo e você não tem como saber (para quem é, por exemplo), e no máximo uma coisa.
 - **O resumo de um trabalho:** use o que ela contou (ou o que já está nesta conversa). Se o assunto tiver números ou uma comparação, ponha um slide no visual do alto (`"nivel": "alto"` no segmento), como no vídeo de boas-vindas.
@@ -205,7 +230,7 @@ Depois, **arraste o PDF para cá** e mande. Se não der para arrastar: no Explor
 
 Entregue como no passo 4, com uma linha em negrito ("**Saiu o seu primeiro.**") e uma pergunta só: "Quer mudar alguma coisa? Pode ser mais curto, mais simples ou outra parte do assunto." Corrija o roteiro e rode de novo só se ela pedir (os trechos de voz que não mudaram não gastam cota).
 
-## Passo 6. Fechamento (uma mensagem)
+## Passo 7. Fechamento (uma mensagem)
 
 Depois do primeiro dela, quando ela estiver satisfeita, ou logo que ela disser que não quer agora.
 
@@ -219,7 +244,7 @@ Depois do primeiro dela, quando ela estiver satisfeita, ou logo que ela disser q
 - "me ensina ...", para aprender um assunto novo aos poucos;
 - para pôr voz numa apresentação que você já tem, mande o PDF e peça a narração.
 
-**A voz é de graça:** dá para uns 20 vídeos por dia, e a conta recomeça às 5h da manhã. Seus arquivos ficam em `<a pasta Respostas estruturadas, com o caminho completo>`, uma pasta por assunto.
+**A voz é de graça:** dá para uns 20 vídeos por dia, e a conta recomeça às 5h da manhã. Se você tiver outra chave, diga "quero guardar outra chave", e eu troco sozinho quando uma acabar. Seus arquivos ficam em `<a pasta Respostas estruturadas, com o caminho completo>`, uma pasta por assunto.
 ```
 
 Só se ela perguntar, explique o resto: os níveis (padrão, até 2 min, o do dia a dia; alto, até 5 min; estudo, uma trilha de módulos de até 6 min; resposta falada, só o áudio, de até 1min30) e o modo continuação (uma decisão por tela, quando o trabalho parou esperando a pessoa decidir); o esforço do Claude (médio basta no padrão; alto no modo alto e para narrar um deck com muitas telas; ele muda o cuidado do roteiro, não a voz); a cota em detalhe (uns 40 pedidos de voz por dia, 10 em cada um dos 4 modelos; um padrão gasta 1 ou 2, um alto de 2 a 4); `/respostas-estruturadas` (no Codex, `$respostas-estruturadas`); para atualizar, o mesmo pedido de instalação, com o link ou o ZIP novo (a chave continua); e, para quem usa o Obsidian, a nota (`-Saidas video,pdf,nota`) e o `-CopiarPara`.
