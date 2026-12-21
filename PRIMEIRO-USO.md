@@ -140,7 +140,7 @@ No caminho curto, pule este passo: vá à tarefa dela. A entrega do resultado, a
 Diga numa linha "**Chave guardada.** Gerando o vídeo de boas-vindas (uns 2 minutos)..." (com uma chave que já existia, troque "Chave guardada" por "Tudo pronto") e rode, em segundo plano, o comando do vídeo da linha `PROXIMO:`. Ele sai completo, com os caminhos e a pasta desta conversa: não troque nada. O vídeo é o primeiro resultado e também o tutorial: a própria skill explica, com a voz do Gemini, o que faz, como pedir e os dois níveis, e o sexto slide sai no visual do modo alto.
 
 Leia só o `resultado.txt` da pasta de saída (a do `-Saida` no comando do vídeo).
-- `RESULT: OK`: a linha `Para a conversa:` traz o vídeo e o PDF já copiados para a pasta desta conversa, separados por ` | `. Mostre os dois aqui:
+- `RESULT: OK`: a linha `Para a conversa:` traz o vídeo, o PDF e o áudio já copiados para a pasta desta conversa, separados por ` | `. Mostre o vídeo e o PDF aqui (o áudio é a mesma fala do vídeo):
   - **com uma ferramenta de mandar arquivo à conversa** (no app do Claude, a `SendUserFile`, com `display: render`): mande os dois, que o vídeo toca na conversa;
   - **sem ela:** abra o vídeo e o PDF na tela dela (no PowerShell, `Start-Process "<arquivo>"`; pelo bash, `powershell -NoProfile -Command "Start-Process '<arquivo>'"`), e troque a primeira linha da mensagem por "**Pronto, a skill está instalada!** Abri na sua tela o vídeo de boas-vindas e o PDF com os slides: a própria skill explica o que faz e como pedir."
 
@@ -186,6 +186,7 @@ Depois do primeiro dela, quando ela estiver satisfeita, ou logo que ela disser q
 
 **Daqui em diante**, em qualquer conversa da aba Code:
 - peça um **"output estruturado"** de qualquer assunto: o resumo de um projeto, o fim de uma entrega, uma decisão;
+- diga **"me responde por áudio"** quando preferir ouvir a resposta, sem slide;
 - diga **"modo alto"** quando quiser ver melhor ou mostrar a alguém, com números e gráficos (até 5 minutos);
 - para narrar uma apresentação pronta, mande o PDF e peça a narração.
 
@@ -194,7 +195,7 @@ Depois do primeiro dela, quando ela estiver satisfeita, ou logo que ela disser q
 Para atualizar, é só me mandar o pedido de instalação de novo, com o link ou o ZIP novo: a chave continua.
 ```
 
-Só se ela perguntar, explique o resto: os níveis (padrão, até 2 min, o do dia a dia; alto, até 5 min; estudo, uma trilha de módulos de até 6 min para aprender um assunto novo, com "me ensina isso") e o modo continuação (uma decisão por tela, quando o trabalho parou esperando a pessoa decidir); o esforço do Claude (médio basta no padrão; alto no modo alto e para narrar um deck com muitas telas; ele muda o cuidado do roteiro, não a voz); a cota em detalhe (uns 40 pedidos de voz por dia, 10 em cada um dos 4 modelos; um padrão gasta 1 ou 2, um alto de 4 a 6); `/respostas-estruturadas` (no Codex, `$respostas-estruturadas`); e, para quem usa o Obsidian, o `-CopiarPara`.
+Só se ela perguntar, explique o resto: os níveis (padrão, até 2 min, o do dia a dia; alto, até 5 min; estudo, uma trilha de módulos de até 6 min para aprender um assunto novo, com "me ensina isso"; resposta falada, só o áudio, de até 1min30) e o modo continuação (uma decisão por tela, quando o trabalho parou esperando a pessoa decidir); o esforço do Claude (médio basta no padrão; alto no modo alto e para narrar um deck com muitas telas; ele muda o cuidado do roteiro, não a voz); a cota em detalhe (uns 40 pedidos de voz por dia, 10 em cada um dos 4 modelos; um padrão gasta 1 ou 2, um alto de 2 a 4); `/respostas-estruturadas` (no Codex, `$respostas-estruturadas`); e, para quem usa o Obsidian, o `-CopiarPara`.
 
 ## Sem o Claude Code
 

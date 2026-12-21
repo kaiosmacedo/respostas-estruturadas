@@ -10,8 +10,8 @@
     Compara com o roteiro: wer (por palavra) e wer_texto (sem as palavras de número e com as contrações
     desfeitas, porque a transcrição escreve os números em algarismos). O gemini-3.5-transcribe devolve, no mesmo pedido,
     o início de cada palavra ("palavras" em conferencia-audio.json), que o vídeo usa para trocar o foco junto com a fala.
-  - Cota: mesmas regras do gerador (GeminiAudio.psm1); se a cota do dia do modelo acabar, passa para os de
-    -ModelosReserva. Cache da transcrição pelo SHA-256 do pedaço.
+  - Cota: mesmos intervalos e esperas do gerador (GeminiAudio.psm1); se a cota do dia do modelo acabar, passa para os de
+    -ModelosReserva na mesma chave e, no fim da lista, para a próxima chave. Cache da transcrição pelo SHA-256 do pedaço.
   -SemTranscricao faz só as medidas locais.
 #>
 [CmdletBinding()]
@@ -130,10 +130,22 @@ if (-not $SemTranscricao) {
                 [ordered]@{ pedaco_sha256 = $sha; modelo = $mod; slides = $pd.Slides; texto = $tx; palavras = $pal } | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath $cache -Encoding utf8
                 $modelosTx += $mod
             } catch {
-                if ($_.Exception.GetType().Name -ne 'CotaDiariaEsgotada') { throw }
+                $tipoFalha = Get-TipoFalhaVoz $_.Exception
+                if ($tipoFalha -notin 'cota', 'chave') { throw }
                 Write-Host ("  {0}" -f $_.Exception.Message)
-                $iModelo++
-                if ($iModelo -ge $modelos.Count) { throw "Sem cota hoje nos modelos de transcrição ($($modelos -join ', ')). As medidas locais acima valem; rode de novo depois que a cota voltar." }
+                if ($tipoFalha -eq 'chave') { $iModelo = $modelos.Count } else { $iModelo++ }
+                if ($iModelo -ge $modelos.Count) {
+                    # Esta chave não atende mais (sem cota, ou recusada pelo Google): a próxima tem cota própria e recomeça no primeiro modelo.
+                    $rotuloAntes = Get-RotuloChaveGemini
+                    if (Use-ProximaChaveGemini) {
+                        $iModelo = 0
+                        Write-Host ("  {0}; a chave {1} assumiu, do primeiro modelo." -f $(if ($tipoFalha -eq 'chave') { "O Google recusou a chave $rotuloAntes (inválida, vencida ou bloqueada: troque-a)" } else { "A chave $rotuloAntes não tem mais cota nos modelos de transcrição" }), (Get-RotuloChaveGemini))
+                        continue
+                    }
+                    if ($tipoFalha -eq 'chave') { throw }
+                    $chaves = @(Get-ChavesGemini).Count
+                    throw "Sem cota hoje nos modelos de transcrição ($($modelos -join ', '))$(if ($chaves -gt 1) { ", em nenhuma das $chaves chaves" }). As medidas locais acima valem; rode de novo depois que a cota voltar."
+                }
                 Write-Host ("  Passando para o modelo reserva {0}." -f $modelos[$iModelo])
             }
         }

@@ -3,7 +3,10 @@
 
   Uso no plano gratuito:
   - Cada pedido fica registrado em uso-gemini.jsonl, ao lado deste módulo, com o dia da cota (meia-noite do
-    Pacífico, 5h em Brasília no horário padrão) e o resultado. Não grava a chave nem o texto.
+    Pacífico, 5h em Brasília no horário padrão), o rótulo da chave e o resultado. Não grava a chave nem o texto.
+  - Rodízio de chaves: a cota é por chave e por modelo (Get-ChavesGemini). O gerador de voz escolhe a chave pelo rótulo
+    (Use-ChaveGemini) e tenta o mesmo modelo em todas antes do modelo seguinte; a conferência anda uma chave por vez
+    (Use-ProximaChaveGemini). Esgotadas todas, vale a cláusula pétrea: parar e perguntar a quem pediu.
   - Entre dois pedidos ao mesmo modelo, espera o intervalo mínimo, contado pelo registro, mesmo entre execuções.
   - HTTP 429 por minuto: espera o tempo que a API pede e tenta de novo.
   - HTTP 429 por dia: lança CotaDiariaEsgotada, com o teto e a hora em que volta; quem chamou decide se troca de modelo.
@@ -50,12 +53,68 @@ function Assert-AudioGemini {
     if ($hash -cne $Manifesto.sha256) { throw 'O áudio diverge do hash registrado no manifesto Gemini.' }
 }
 
+# ---------------------------------------------------------------- chaves (rodizio)
+# A cota gratuita e por projeto do Google (o da chave), por modelo e por dia: duas chaves do mesmo projeto dividem a mesma.
+# O registro conta por chave. As chaves extras entram em ordem:
+#   GEMINI_API_KEY (a principal), GEMINI_API_KEY_2 ... GEMINI_API_KEY_9, e depois, se existir, uma por linha em
+#   %LOCALAPPDATA%\respostas-estruturadas\chaves-gemini.txt (fora do kit e do git; linha vazia e linha com # ficam de fora).
+# Quem chama decide a ordem: a voz tenta o mesmo modelo em todas as chaves antes de mudar de modelo (Use-ChaveGemini); a
+# transcricao da conferencia tenta todos os modelos de uma chave antes da proxima (Use-ProximaChaveGemini).
+# So o rotulo (o nome da variavel ou "arquivo:N") aparece em log, tela ou registro de uso. O valor, nunca.
+$script:Chaves = $null
+$script:iChave = 0
+
+function Get-ChavesGemini {
+    if ($null -ne $script:Chaves) { return $script:Chaves }
+    $lista = [Collections.Generic.List[object]]::new()
+    $vistas = [Collections.Generic.HashSet[string]]::new()
+    foreach ($nome in @('GEMINI_API_KEY') + @(2..9 | ForEach-Object { "GEMINI_API_KEY_$_" })) {
+        # A do usuario vem antes: trocada pelo guardar-chave, a do processo so se atualiza quando o app reabre.
+        $v = [Environment]::GetEnvironmentVariable($nome, 'User')
+        if (-not $v) { $v = [Environment]::GetEnvironmentVariable($nome) }
+        if ($v -and $vistas.Add($v.Trim())) { $lista.Add([pscustomobject]@{ Rotulo = $nome; Valor = $v.Trim() }) }
+    }
+    $arquivo = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'respostas-estruturadas\chaves-gemini.txt'
+    if (Test-Path -LiteralPath $arquivo) {
+        $n = 0
+        foreach ($linha in (Get-Content -LiteralPath $arquivo -Encoding utf8)) {
+            $v = $linha.Trim()
+            if (-not $v -or $v.StartsWith('#')) { continue }
+            $n++
+            if ($vistas.Add($v)) { $lista.Add([pscustomobject]@{ Rotulo = "arquivo:$n"; Valor = $v }) }
+        }
+    }
+    $script:Chaves = @($lista)
+    $script:Chaves
+}
+
+function Reset-ChavesGemini { $script:Chaves = $null; $script:iChave = 0 }
+
 function Get-ChaveGemini {
-    # A do usuario vem antes: trocada pelo guardar-chave, a do processo so se atualiza quando o app reabre.
-    $k = [Environment]::GetEnvironmentVariable('GEMINI_API_KEY', 'User')
-    if (-not $k) { $k = $env:GEMINI_API_KEY }
-    if (-not $k) { throw "Falta a chave: defina a variável de ambiente GEMINI_API_KEY do usuário (a chave do Google AI Studio). Os scripts não procuram a chave em outro lugar." }
-    return $k
+    $ch = @(Get-ChavesGemini)
+    if (-not $ch.Count) { throw "Falta a chave: defina a variável de ambiente GEMINI_API_KEY do usuário (a chave do Google AI Studio). Os scripts não procuram a chave em outro lugar." }
+    $ch[[math]::Min($script:iChave, $ch.Count - 1)].Valor
+}
+
+function Get-RotuloChaveGemini {
+    $ch = @(Get-ChavesGemini)
+    if (-not $ch.Count) { return 'GEMINI_API_KEY' }
+    $ch[[math]::Min($script:iChave, $ch.Count - 1)].Rotulo
+}
+
+# Passa para a proxima chave do rodizio. $false quando nao ha mais nenhuma: aí vale a cláusula pétrea (parar e perguntar).
+function Use-ProximaChaveGemini {
+    $ch = @(Get-ChavesGemini)
+    if ($script:iChave + 1 -ge $ch.Count) { return $false }
+    $script:iChave++
+    return $true
+}
+
+# Passa a usar a chave deste rotulo.
+function Use-ChaveGemini([string] $Rotulo) {
+    $i = [array]::IndexOf(@(Get-ChavesGemini | ForEach-Object { $_.Rotulo }), $Rotulo)
+    if ($i -lt 0) { throw "Chave fora do rodízio: $Rotulo" }
+    $script:iChave = $i
 }
 
 function Get-DiaDaCota([datetime] $utc = [datetime]::UtcNow) {
@@ -64,7 +123,8 @@ function Get-DiaDaCota([datetime] $utc = [datetime]::UtcNow) {
 
 function Add-RegistroUso([string] $modelo, [string] $tipo, [string] $resultado, [int] $caracteres, [string] $detalhe) {
     $agora = [datetime]::UtcNow
-    $linha = [ordered]@{ utc = $agora.ToString('yyyy-MM-ddTHH:mm:ssZ'); dia_cota = Get-DiaDaCota $agora; modelo = $modelo; tipo = $tipo; resultado = $resultado; caracteres = $caracteres; detalhe = $detalhe } |
+    # "chave": so o rotulo, nunca o valor. A cota e por chave, entao o uso do dia e contado por chave e modelo.
+    $linha = [ordered]@{ utc = $agora.ToString('yyyy-MM-ddTHH:mm:ssZ'); dia_cota = Get-DiaDaCota $agora; chave = Get-RotuloChaveGemini; modelo = $modelo; tipo = $tipo; resultado = $resultado; caracteres = $caracteres; detalhe = $detalhe } |
         ConvertTo-Json -Compress
     Add-Content -LiteralPath $script:Registro -Value $linha -Encoding utf8
 }
@@ -74,15 +134,20 @@ function Get-RegistroUso {
     @(Get-Content -LiteralPath $script:Registro -Encoding utf8 | Where-Object { $_.Trim() } | ForEach-Object { $_ | ConvertFrom-Json })
 }
 
-# Resumo do dia da cota: pedidos por modelo, com os aceitos e os recusados, e o teto diário já visto em algum 429.
+# Resumo do dia da cota: pedidos por chave e modelo, com os aceitos e os recusados, e o teto diário já visto em algum 429.
+# Linha antiga, de antes do rodízio, conta como a chave principal.
 function Get-UsoDoDia {
     $hoje = Get-DiaDaCota
-    $reg = Get-RegistroUso
+    $reg = @(Get-RegistroUso | ForEach-Object {
+            if (-not $_.chave) { $_ | Add-Member -NotePropertyName chave -NotePropertyValue 'GEMINI_API_KEY' -Force }
+            $_
+        })
     $tetos = @{}
-    foreach ($r in $reg) { if ($r.resultado -eq '429-dia' -and $r.detalhe -match 'teto=(\d+)') { $tetos[$r.modelo] = [int]$Matches[1] } }
-    $reg | Where-Object { $_.dia_cota -eq $hoje } | Group-Object modelo | ForEach-Object {
+    foreach ($r in $reg) { if ($r.resultado -eq '429-dia' -and $r.detalhe -match 'teto=(\d+)') { $tetos["$($r.chave)|$($r.modelo)"] = [int]$Matches[1] } }
+    $reg | Where-Object { $_.dia_cota -eq $hoje } | Group-Object { "$($_.chave)|$($_.modelo)" } | ForEach-Object {
         [pscustomobject]@{
-            Modelo = $_.Name
+            Chave = $_.Group[0].chave
+            Modelo = $_.Group[0].modelo
             Pedidos = $_.Count
             Aceitos = @($_.Group | Where-Object { $_.resultado -eq 'ok' }).Count
             Recusados = @($_.Group | Where-Object { $_.resultado -like '429*' }).Count
@@ -91,9 +156,31 @@ function Get-UsoDoDia {
     }
 }
 
+# Quanto sobra hoje em cada chave do rodízio, também nas que ainda não foram usadas: uma chave cheia não quer dizer que
+# a cota acabou (em 20/12/2026 a tela somava os pedidos sem dizer a chave, e o áudio parou com duas chaves livres).
+# O teto é o já visto em algum 429 daquele modelo, em qualquer chave; sem nenhum visto, Teto e Sobram ficam vazios.
+# teto=0 no registro é a recusa que não disse o número: não conta como teto, senão o modelo pareceria sem cota todo dia.
+function Get-SaldoDoDia([string[]] $Modelos) {
+    $uso = @(Get-UsoDoDia)
+    $tetos = @{}
+    foreach ($r in @(Get-RegistroUso)) { if ($r.resultado -eq '429-dia' -and $r.detalhe -match 'teto=([1-9]\d*)') { $tetos[[string]$r.modelo] = [int]$Matches[1] } }
+    $recusas = @(Get-RegistroUso | Where-Object { $_.dia_cota -eq (Get-DiaDaCota) -and $_.resultado -eq '429-dia' })
+    foreach ($m in $Modelos) {
+        foreach ($c in @(Get-ChavesGemini)) {
+            $u = $uso | Where-Object { $_.Modelo -eq $m -and $_.Chave -eq $c.Rotulo } | Select-Object -First 1
+            $aceitos = if ($u) { [int]$u.Aceitos } else { 0 }
+            $recusou = @($recusas | Where-Object { $_.modelo -eq $m -and $(if ($_.chave) { $_.chave } else { 'GEMINI_API_KEY' }) -eq $c.Rotulo }).Count -gt 0
+            $teto = $tetos[$m]
+            [pscustomobject]@{ Modelo = $m; Chave = $c.Rotulo; Aceitos = $aceitos; Teto = $teto; Sobram = $(if ($recusou) { 0 } elseif ($null -ne $teto) { [math]::Max(0, $teto - $aceitos) } else { $null }) }
+        }
+    }
+}
+
 function Wait-IntervaloMinimo([string] $modelo, [int] $segundos) {
     if ($segundos -le 0) { return }
-    $ultimo = Get-RegistroUso | Where-Object { $_.modelo -eq $modelo } | Select-Object -Last 1
+    # O limite por minuto é da chave: o pedido anterior de outra chave não conta.
+    $rotulo = Get-RotuloChaveGemini
+    $ultimo = Get-RegistroUso | Where-Object { $_.modelo -eq $modelo -and ($(if ($_.chave) { $_.chave } else { 'GEMINI_API_KEY' }) -eq $rotulo) } | Select-Object -Last 1
     if (-not $ultimo) { return }
     # ConvertFrom-Json já devolve a data; em texto, ler em formato invariante (a cultura pt-BR quebraria).
     $quando = if ($ultimo.utc -is [datetime]) { $ultimo.utc.ToUniversalTime() } else {
@@ -118,11 +205,17 @@ function Get-Info429([string] $mensagem) {
     [pscustomobject]@{ Periodo = $periodo; Teto = $teto; EsperaSeg = [math]::Ceiling($espera) }
 }
 
-# Por que um pedido de voz falhou, para quem chamou decidir se passa para o próximo modelo da lista:
-# 'cota' (a do dia acabou), 'modelo' (o modelo recusou o pedido ou falhou depois das novas tentativas: o 400 do
-# 3.1-flash-tts-preview em 10/12, que o 2.5 atendeu) ou $null (o resto, como chave errada, que nenhum modelo resolve).
+# Por que um pedido falhou, para quem chamou decidir o próximo passo:
+# 'cota' (a do dia acabou, ou o limite por minuto não passou depois das tentativas): na voz, o mesmo modelo na próxima chave e,
+#   sem cota dele em nenhuma, o próximo modelo;
+# 'chave' (inválida, vencida ou bloqueada: o Google responde 400 com "API key", 401 ou 403): próxima chave direto, porque
+#   nenhum modelo a resolve e uma chave ruim não pode parar as boas;
+# 'modelo' (o modelo recusou o pedido ou falhou depois das novas tentativas: o 400 do 3.1-flash-tts-preview em 10/12, que
+#   o 2.5 atendeu): próximo modelo;
+# $null (o resto, como a rede fora do ar): parar.
 function Get-TipoFalhaVoz([Exception] $e) {
-    if ($e.GetType().Name -eq 'CotaDiariaEsgotada') { return 'cota' }
+    if ($e.GetType().Name -eq 'CotaDiariaEsgotada' -or $e.Message -match '^Limite por minuto do ') { return 'cota' }
+    if ($e.Message -match '^Falha na API do Gemini \([^,]+, HTTP (401|403)\)' -or $e.Message -match '^Falha na API do Gemini \([^,]+, HTTP 400\): .*API key') { return 'chave' }
     if ($e.Message -match '^Falha na API do Gemini \([^,]+, HTTP (400|404|500|502|503|504)\)' -or $e.Message -eq 'A resposta não trouxe áudio.') { return 'modelo' }
     return $null
 }
@@ -347,4 +440,4 @@ function Get-FalasPuladas($Segmentos, [string] $Transcricao, [int] $MinSequencia
     }
 }
 
-Export-ModuleMember -Function Get-ModelosTtsReserva, Get-TipoFalhaVoz, Test-EstiloPorAnotacao, Assert-ModeloGeminiTts, Assert-AudioGemini, Get-ChaveGemini, Get-DiaDaCota, Add-RegistroUso, Get-RegistroUso, Get-UsoDoDia, Wait-IntervaloMinimo, Get-Info429, Invoke-Gemini, Read-Wav, Write-Wav, Get-TrechosSilencio, Get-TrechosMudos, Get-DivisasDoGrupo, Get-Palavras, Get-Alinhamento, Get-FalasPuladas
+Export-ModuleMember -Function Get-ModelosTtsReserva, Get-TipoFalhaVoz, Test-EstiloPorAnotacao, Assert-ModeloGeminiTts, Assert-AudioGemini, Get-ChaveGemini, Get-ChavesGemini, Get-RotuloChaveGemini, Use-ChaveGemini, Use-ProximaChaveGemini, Reset-ChavesGemini, Get-DiaDaCota, Add-RegistroUso, Get-RegistroUso, Get-UsoDoDia, Get-SaldoDoDia, Wait-IntervaloMinimo, Get-Info429, Invoke-Gemini, Read-Wav, Write-Wav, Get-TrechosSilencio, Get-TrechosMudos, Get-DivisasDoGrupo, Get-Palavras, Get-Alinhamento, Get-FalasPuladas

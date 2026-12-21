@@ -292,17 +292,139 @@ $tom = [byte[]]::new(8000 * 2 * 6); for ($j = 1; $j -lt $tom.Length; $j += 2) { 
 $furo = [byte[]]$tom.Clone(); [Array]::Clear($furo, 8000 * 2 * 2, 8000 * 2 * 2)
 $m = @(Get-TrechosMudos $tom $furo 8000)
 if ($m.Count -ne 1 -or [math]::Abs($m[0].Inicio - 2) -gt 0.1 -or [math]::Abs($m[0].Fim - 4) -gt 0.1 -or @(Get-TrechosMudos $tom $tom 8000).Count) { throw 'O trecho mudo de 2 a 4 s deveria ser achado, e so ele.' }
-# a troca de modelo: cota e falha do modelo passam para o proximo da lista; chave errada para
+# a troca: cota e falha do modelo passam para o proximo modelo; chave recusada passa para a proxima chave; o resto para
 $casosFalha = @(
     @{ e = [Exception]::new('Falha na API do Gemini (gemini-3.1-flash-tts-preview, HTTP 400): Request contains an invalid argument.'); esperado = 'modelo' },
     @{ e = [Exception]::new('Falha na API do Gemini (gemini-3.8-flash-tts, HTTP 503): The model is overloaded.'); esperado = 'modelo' },
     @{ e = [Exception]::new('A resposta não trouxe áudio.'); esperado = 'modelo' },
-    @{ e = [Exception]::new('Falha na API do Gemini (gemini-3.8-flash-tts, HTTP 403): API key not valid.'); esperado = $null },
+    @{ e = [Exception]::new('Falha na API do Gemini (gemini-3.8-flash-tts, HTTP 403): Permission denied.'); esperado = 'chave' },
+    @{ e = [Exception]::new('Falha na API do Gemini (gemini-3.8-flash-tts, HTTP 400): API key not valid. Please pass a valid API key.'); esperado = 'chave' },
+    @{ e = [Exception]::new('Limite por minuto do gemini-3.8-flash-tts: 6 tentativas sem sucesso.'); esperado = 'cota' },
     @{ e = [Exception]::new('Falha na API do Gemini (gemini-3.8-flash-tts, HTTP ): tempo esgotado'); esperado = $null }
 )
 foreach ($c in $casosFalha) { $tipo = Get-TipoFalhaVoz $c.e; if ($tipo -ne $c.esperado) { throw "Troca de modelo: '$($c.e.Message)' deu '$tipo', esperado '$($c.esperado)'." } }
 $cotaFalsa = & (Get-Module GeminiAudio) { [CotaDiariaEsgotada]::new('m', 10, '13/12 05:00', 'cota') }
 if ((Get-TipoFalhaVoz $cotaFalsa) -ne 'cota') { throw 'A cota do dia esgotada deveria passar para o proximo modelo.' }
+
+# Rodizio de chaves (a cota e por chave): as extras entram depois da principal, em ordem, e so acaba na ultima.
+# O teste confere rotulos, nunca o valor de uma chave; as fixtures sao falsas e nao saem daqui.
+$envAntes = @{}; foreach ($nm in 'GEMINI_API_KEY_2', 'GEMINI_API_KEY_3') { $envAntes[$nm] = [Environment]::GetEnvironmentVariable($nm) }
+try {
+    $env:GEMINI_API_KEY_2 = 'fixture-chave-2'; $env:GEMINI_API_KEY_3 = 'fixture-chave-3'
+    Reset-ChavesGemini
+    # (a maquina pode ter chaves de verdade nessas variaveis, e a do usuario vence a do processo: o teste confere a
+    #  ordem e o andar do rodizio, nunca de quem e cada chave)
+    $chaves = @(Get-ChavesGemini)
+    $rotulos = @($chaves.Rotulo)
+    foreach ($par in @(@('GEMINI_API_KEY', 'GEMINI_API_KEY_2'), @('GEMINI_API_KEY_2', 'GEMINI_API_KEY_3'))) {
+        $a = [array]::IndexOf($rotulos, $par[0]); $b = [array]::IndexOf($rotulos, $par[1])
+        if ($a -lt 0 -or $b -lt 0 -or $a -gt $b) { throw "No rodizio, $($par[0]) deveria vir antes de $($par[1]). Saiu: $($rotulos -join ',')" }
+    }
+    if (@($rotulos | Select-Object -Unique).Count -ne $rotulos.Count -or @($chaves.Valor | Select-Object -Unique).Count -ne $chaves.Count) { throw 'Cada chave deveria entrar uma vez so no rodizio.' }
+    $passos = 0
+    while (Use-ProximaChaveGemini) { $passos++ }
+    if ($passos -ne $chaves.Count - 1 -or (Get-RotuloChaveGemini) -ne $rotulos[-1] -or (Get-ChaveGemini) -ne $chaves[-1].Valor) { throw "O rodizio deveria andar ate a ultima chave e entregar a chave dela. Passos: $passos de $($chaves.Count - 1)." }
+    if (Use-ProximaChaveGemini) { throw 'Sem chave nova, o rodizio devolve $false: ai vale a clausula petrea (parar e perguntar antes de trocar de provedor).' }
+    # o uso do dia e por chave e por modelo (linha antiga, sem rotulo, conta como a principal)
+    if (@(Get-UsoDoDia | Where-Object { -not $_.Chave }).Count) { throw 'O uso do dia deveria dizer de que chave e cada pedido.' }
+    # a lista por arquivo (a outra forma de dar as chaves), so quando a maquina ainda nao tem o arquivo
+    $arqChaves = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'respostas-estruturadas\chaves-gemini.txt'
+    if (-not (Test-Path -LiteralPath $arqChaves)) {
+        New-Item -ItemType Directory -Force -Path (Split-Path $arqChaves) | Out-Null
+        try {
+            Set-Content -LiteralPath $arqChaves -Value @('# a chave da outra conta', '', 'fixture-chave-do-arquivo') -Encoding utf8
+            Reset-ChavesGemini
+            $doArquivo = @(Get-ChavesGemini)[-1]
+            if ($doArquivo.Rotulo -ne 'arquivo:1' -or $doArquivo.Valor -ne 'fixture-chave-do-arquivo') { throw "A chave do arquivo deveria entrar por ultimo, sem as linhas vazias e as de #. Saiu: $($doArquivo.Rotulo)" }
+        } finally { Remove-Item -LiteralPath $arqChaves -Force -ErrorAction SilentlyContinue }
+    }
+} finally {
+    foreach ($nm in $envAntes.Keys) { [Environment]::SetEnvironmentVariable($nm, $envAntes[$nm]) }
+    Reset-ChavesGemini
+}
+
+# O rodizio de ponta a ponta, sem rede: o gerador numa copia (o registro de uso de verdade nao recebe pedido de mentira) e um
+# Google falso que responde conforme a ordem da chave. O que parava o audio com chave boa sobrando, ou mudava a voz com cota
+# do mesmo modelo em outra chave (20/12/2026), nao pode voltar.
+$dirRod = Join-Path $tmp 'rodizio'; New-Item -ItemType Directory -Force -Path $dirRod | Out-Null
+Copy-Item -Path (Join-Path $aqui 'audio\*') -Include '*.ps1', '*.psm1' -Destination $dirRod
+@{ titulo = 'rodizio'; modelo = 'gemini-a-tts'; voz = 'Charon'; estilo = 'calmo'; segmentos = @(@{ slide = 1; titulo = 'um'; texto = 'Uma fala curta.' }) } | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $dirRod 'r.json') -Encoding utf8
+Set-Content -LiteralPath (Join-Path $dirRod 'caso.ps1') -Encoding utf8 -Value @'
+param([string] $Caso)
+$ErrorActionPreference = 'Stop'
+foreach ($n in 'GEMINI_API_KEY', 'GEMINI_API_KEY_2', 'GEMINI_API_KEY_3') { if (-not [Environment]::GetEnvironmentVariable($n)) { [Environment]::SetEnvironmentVariable($n, "fixture-$n") } }
+Import-Module "$PSScriptRoot\GeminiAudio.psm1" -Force
+$global:Valores = @(Get-ChavesGemini | ForEach-Object Valor); $global:Caso = $Caso; $global:Pedidos = 0
+# o que o registro ja diz antes do primeiro pedido: o modelo A cheio na chave 1, ou em todas
+$cheias = switch ($Caso) { 'registro-chave-1' { 'GEMINI_API_KEY' } 'registro-todas' { Get-ChavesGemini | ForEach-Object Rotulo } 'registro-sem-numero' { 'GEMINI_API_KEY' } }
+foreach ($r in $cheias) { Use-ChaveGemini $r; Add-RegistroUso 'gemini-a-tts' 'tts' '429-dia' 10 $(if ($Caso -eq 'registro-sem-numero') { 'teto=0' } else { 'teto=10' }) }
+function global:Invoke-RestMethod {
+    param($Method, $Uri, $Headers, $ContentType, $Body, $TimeoutSec)
+    $global:Pedidos++; $n = [array]::IndexOf($global:Valores, $Headers['x-goog-api-key']); $mod = ([Text.Encoding]::UTF8.GetString($Body) | ConvertFrom-Json).model
+    $cota = @(429, 'Quota exceeded, limit: 10 requests per day on Free Tier. Please retry in 5h0m0s'); $ruim = @(400, 'API key not valid. Please pass a valid API key.')
+    $e = switch ($global:Caso) {
+        'chave-ruim' { if ($n -eq 0) { $ruim } elseif ($n -eq 1) { $cota } }                                    # 1 invalida, 2 sem cota, 3 atende
+        'cota-na-1' { if ($n -eq 0) { $cota } }                                                               # o mesmo modelo na chave 2
+        'cota-do-modelo' { if ($mod -eq 'gemini-a-tts') { $cota } }                                           # A sem cota em nenhuma: so ai o B
+        'erro-do-modelo' { if ($mod -eq 'gemini-a-tts') { @(404, 'not found') } }                             # B na mesma chave, sem rodar as outras
+        'erro-no-fim' { if ($mod -ne 'gemini-a-tts') { $cota } elseif ($n -eq 0) { @(404, 'not found') } }    # A falha na 1, B sem cota: A na 2
+        'erro-em-todos' { @(404, 'not found') }                                                               # sem cota no meio, nao roda as outras chaves
+        'tudo-cheio' { $cota }
+    }
+    if ($e) {
+        $er = [Management.Automation.ErrorRecord]::new([Microsoft.PowerShell.Commands.HttpResponseException]::new($e[1], [Net.Http.HttpResponseMessage]::new([Net.HttpStatusCode]$e[0])), 'falso', 'InvalidOperation', $null)
+        $er.ErrorDetails = [Management.Automation.ErrorDetails]::new((@{ error = @{ message = $e[1] } } | ConvertTo-Json)); throw $er
+    }
+    [pscustomobject]@{ id = 'falso'; steps = @([pscustomobject]@{ type = 'model_output'; content = @([pscustomobject]@{ type = 'audio'; data = [Convert]::ToBase64String([byte[]]::new(48000)) }) }) }
+}
+try { & "$PSScriptRoot\gerar_audio_gemini.ps1" -Roteiro "$PSScriptRoot\r.json" -Saida "$PSScriptRoot\$Caso" -ModelosReserva 'gemini-b-tts' -IntervaloMinSeg 0 }
+catch { "PAROU em $global:Pedidos pedido(s): $($_.Exception.Message)"; exit }
+$man = Get-Content -LiteralPath "$PSScriptRoot\$Caso\manifesto-audio.json" -Raw -Encoding utf8 | ConvertFrom-Json
+"ATENDEU $(Get-RotuloChaveGemini) $($man.modelos -join '+') em $global:Pedidos pedido(s)"
+'@
+foreach ($c in @(
+        @{ n = 'cota-na-1'; quer = 'ATENDEU GEMINI_API_KEY_2 gemini-a-tts em 2 pedido' }
+        @{ n = 'cota-do-modelo'; quer = 'ATENDEU GEMINI_API_KEY gemini-b-tts em ' }
+        @{ n = 'chave-ruim'; quer = 'ATENDEU GEMINI_API_KEY_3 gemini-a-tts em 3 pedido' }
+        @{ n = 'erro-do-modelo'; quer = 'ATENDEU GEMINI_API_KEY gemini-b-tts em 2 pedido' }
+        @{ n = 'erro-no-fim'; quer = 'ATENDEU GEMINI_API_KEY_2 gemini-a-tts em ' }
+        @{ n = 'erro-em-todos'; quer = 'PAROU em 2 pedido\(s\): Nenhum modelo da lista' }
+        @{ n = 'registro-chave-1'; quer = 'ATENDEU GEMINI_API_KEY_2 gemini-a-tts em 1 pedido' }
+        @{ n = 'registro-todas'; quer = 'ATENDEU GEMINI_API_KEY gemini-b-tts em 1 pedido' }
+        @{ n = 'registro-sem-numero'; quer = 'ATENDEU GEMINI_API_KEY_2 gemini-a-tts em 1 pedido' }
+        @{ n = 'tudo-cheio'; quer = 'PAROU em \d+ pedido\(s\): Sem cota hoje .* em nenhuma das \d+ chaves' })) {
+    Remove-Item -LiteralPath (Join-Path $dirRod 'uso-gemini.jsonl') -Force -ErrorAction SilentlyContinue
+    $saiu = (& pwsh -NoProfile -File (Join-Path $dirRod 'caso.ps1') -Caso $c.n 2>&1 | Out-String) -replace '\s+', ' '
+    if ($saiu -notmatch $c.quer) { throw "Rodizio, caso $($c.n): deveria dar '$($c.quer)'. Saiu: $saiu" }
+}
+
+# Nivel resposta (a resposta falada): sem tela, so a voz. Capa, marcador de foco, outra saida e fala longa sao recusados.
+$casosResp = @(
+    @{ n = 'resp-com-pdf'; m = 'unica saida e o audio'; f = { param($x) } ; saidas = 'audio,pdf' },
+    @{ n = 'resp-com-capa'; m = 'nao ha tela, entao nao ha capa'; f = { param($x) $x.segmentos[0] | Add-Member -NotePropertyName capa -NotePropertyValue $true -Force } },
+    @{ n = 'resp-com-foco'; m = 'Tire os marcadores'; f = { param($x) $x.segmentos[1].texto = '{pontos.1}' + $x.segmentos[1].texto } },
+    @{ n = 'resp-longa'; m = 'teto do nivel e 250'; f = { param($x) $x.segmentos[1].texto = (1..260 | ForEach-Object { 'palavra' }) -join ' ' } },
+    @{ n = 'resp-apresentacao'; m = 'nao narra apresentacao pronta'; f = { param($x) }; apres = $true }
+)
+$respBase = [ordered]@{ titulo = 'Teste da resposta falada'; nivel = 'resposta'; modelo = 'gemini-3.8-flash-lite-tts'; voz = 'Kore'; estilo = 'Em tom de conversa, calmo.'
+    segmentos = @(
+        [pscustomobject]@{ titulo = 'A pergunta'; texto = 'Voce perguntou se o audio curto gasta a mesma cota do video no nivel alto.' },
+        [pscustomobject]@{ titulo = 'A conta'; texto = 'Nao gasta: a unidade de cota e o pedido, e a resposta falada cabe num pedido so.' },
+        [pscustomobject]@{ titulo = 'O que fazer'; texto = 'Entao pode pedir audio a vontade, que o custo e um decimo do dia de um modelo.' }
+    ) }
+foreach ($caso in $casosResp) {
+    $r = $respBase | ConvertTo-Json -Depth 6 | ConvertFrom-Json
+    & $caso.f $r
+    $arq = Join-Path $tmp "$($caso.n).json"
+    $r | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $arq -Encoding utf8
+    $argumentos = @('-Roteiro', $arq, '-Saida', (Join-Path $tmp $caso.n))
+    if ($caso.saidas) { $argumentos += @('-Saidas', $caso.saidas) }
+    if ($caso.apres) { $argumentos += @('-Apresentacao', (Join-Path $tmp 'ok\Exemplo de resumo para decidir.pdf')) }
+    & pwsh -NoProfile -File (Join-Path $aqui 'publicar.ps1') @argumentos | Out-Null
+    $cod = $LASTEXITCODE
+    $res = Get-Content -LiteralPath (Join-Path $tmp "$($caso.n)\resultado.txt") -Raw -Encoding utf8
+    if ($cod -eq 0 -or -not $res.Contains($caso.m)) { throw "No nivel resposta, '$($caso.n)' deveria ser recusado citando '$($caso.m)'. Saiu: $res" }
+}
 
 # Fala pulada (12/12/2026: a voz deixou de fora as 69 palavras do slide 5 de 12, wer total 0,179, e o resultado saiu OK).
 # Roteiro falso de 12 slides (25 palavras cada, o 5 com 69) e transcricoes falsas, com uma palavra em 7 trocada pela
@@ -357,9 +479,23 @@ if ((Test-Path (Join-Path $sk 'pulado\audio\grupos\G01.json')) -or -not (Test-Pa
 if (Test-Path (Join-Path $sk 'pulado-cofre')) { throw 'Com REFAZER, o -CopiarPara nao deveria receber nada.' }
 if ($int[0] -ne 'RESULT: OK' -or ($int -match '^(ALERTA|REFAZER)') -or -not (Test-Path (Join-Path $sk 'inteiro-cofre\Teste da fala pulada.m4a'))) { throw "A fala inteira deveria sair OK, sem ALERTA, e ir para o -CopiarPara. Saiu: $($int -join ' | ')" }
 
+# A resposta falada no publicar.ps1, com o mesmo duble do audio: sai so o audio, e o M4A vai para a pasta da conversa.
+# Ate 14/12/2026 o -Conversa copiava so o video e o PDF, e na resposta falada o M4A ia a mao.
+$segsResp = @(1..3 | ForEach-Object { [pscustomobject]@{ titulo = "Trecho $_"; texto = "Este e o trecho numero $_ da resposta falada, em tom de conversa." } })
+[ordered]@{ titulo = 'Resposta falada do teste'; nivel = 'resposta'; modelo = 'gemini-3.8-flash-tts'; voz = 'Kore'; estilo = 'Em tom de conversa.'; segmentos = $segsResp } |
+    ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $sk 'resposta.json') -Encoding utf8
+Set-Content -LiteralPath (Join-Path $sk 'audio\fala.txt') -Value (($segsResp | ForEach-Object texto) -join ' ') -Encoding utf8
+$chaveAntes = $env:GEMINI_API_KEY; $env:GEMINI_API_KEY = 'fixture-sem-chamada-externa'
+try { & pwsh -NoProfile -File (Join-Path $sk 'publicar.ps1') -Roteiro (Join-Path $sk 'resposta.json') -Saida (Join-Path $sk 'resposta') -CopiarPara (Join-Path $sk 'resposta-cofre') -Conversa (Join-Path $sk 'resposta-conversa') | Out-Null }
+finally { $env:GEMINI_API_KEY = $chaveAntes }
+$resp = @(Get-Content -LiteralPath (Join-Path $sk 'resposta\resultado.txt') -Encoding utf8)
+if ($LASTEXITCODE -ne 0 -or $resp[0] -ne 'RESULT: OK' -or $resp[1] -ne 'Saidas: audio') { throw "A resposta falada deveria sair OK, so com o audio. Saiu: $($resp -join ' | ')" }
+if (-not (Test-Path (Join-Path $sk 'resposta-conversa\.claude\video\Resposta falada do teste.m4a'))) { throw 'O -Conversa deveria levar o M4A para a pasta da conversa (senao a resposta falada nao toca no chat).' }
+if (@(Get-ChildItem -LiteralPath (Join-Path $sk 'resposta-cofre') -File).Name -ne 'Resposta falada do teste.m4a') { throw 'Na resposta falada, so o M4A vai para o cofre.' }
+
 if (-not ([IO.Path]::GetFullPath($tmp)).StartsWith([IO.Path]::GetTempPath(), [StringComparison]::OrdinalIgnoreCase) -or [IO.Path]::GetFileName($tmp) -notlike 'kit-teste-*') { throw 'Caminho temporário inválido para limpeza.' }
 Remove-Item -LiteralPath $tmp -Recurse -Force
 & pwsh -NoProfile -File (Join-Path $aqui 'testar_origem_audio.ps1')
 if ($LASTEXITCODE -ne 0) { throw 'A validação da origem Gemini falhou.' }
 $extra = if ($feitos) { ', ' + ($feitos -join ', ') } else { '' }
-'OK: exemplo gerado (PDF e nota), 9 slides aceitos, slide com conteudo demais recusado, nivel alto (PDF, nota completa e estouro recusado), modo continuacao (exemplo aceito; decisao sem o caso ou sem a resposta pronta, duvida sem a pergunta e, no padrao, tela sem o visual do alto recusadas), nivel estudo (nomes antes do video, Teste-se no fim, revisao; sem glossario e fora da trilha recusados), focos (marcadores, quadros, alvo errado e bloco nunca aceso recusados), video do exemplo (cortes na grade, barra de avanco), apresentacao pronta (pagina por segmento, contagem e foco recusados, video), tema inexistente recusado, bloco imagem (e arquivo inexistente recusado), um slide alto num roteiro padrao (e nivel errado recusado), capa longa e fala longa recusadas, saidas escolhidas (so o PDF, so a nota pelo roteiro e sem voz, saida errada, -SemAudio com video e video sem voz recusados), instalador de dois cliques (ASCII e CRLF, sem rotulo, abre no 5.1, recusa sem teclado), mensagem do Chat igual no README e no guia, mensagem da chave impressa pelo script, trecho mudo achado, troca de modelo na cota e na falha do modelo (chave errada para), fala pulada (o slide sem voz e a sequencia longa apontados, a fala boa passa; no publicar, REFAZER sem video nem copia e o pedido de voz fora do cache)' + $extra + '.'
+'OK: exemplo gerado (PDF e nota), 9 slides aceitos, slide com conteudo demais recusado, nivel alto (PDF, nota completa e estouro recusado), modo continuacao (exemplo aceito; decisao sem o caso ou sem a resposta pronta, duvida sem a pergunta e, no padrao, tela sem o visual do alto recusadas), nivel estudo (nomes antes do video, Teste-se no fim, revisao; sem glossario e fora da trilha recusados), focos (marcadores, quadros, alvo errado e bloco nunca aceso recusados), video do exemplo (cortes na grade, barra de avanco), apresentacao pronta (pagina por segmento, contagem e foco recusados, video), tema inexistente recusado, bloco imagem (e arquivo inexistente recusado), um slide alto num roteiro padrao (e nivel errado recusado), capa longa e fala longa recusadas, saidas escolhidas (so o PDF, so a nota pelo roteiro e sem voz, saida errada, -SemAudio com video e video sem voz recusados), instalador de dois cliques (ASCII e CRLF, sem rotulo, abre no 5.1, recusa sem teclado), mensagem do Chat igual no README e no guia, mensagem da chave impressa pelo script, trecho mudo achado, troca de modelo na cota e na falha do modelo, e de chave na recusada, fala pulada (o slide sem voz e a sequencia longa apontados, a fala boa passa; no publicar, REFAZER sem video nem copia e o pedido de voz fora do cache), rodizio de chaves (as extras depois da principal, a do arquivo por ultimo, o fim do rodizio, o uso do dia por chave e, de ponta a ponta sem rede, a cota numa chave com o mesmo modelo na outra, a cota do modelo em todas, a chave ruim, o erro do modelo, o outro erro no fim da lista, o registro ja cheio antes do primeiro pedido e tudo cheio), nivel resposta (so o audio, com o M4A na pasta da conversa; capa, foco, outra saida, apresentacao pronta e fala acima de 250 palavras recusadas)' + $extra + '.'

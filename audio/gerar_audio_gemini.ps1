@@ -12,11 +12,15 @@
   - cada pedido vai para uso-gemini.jsonl; o script mostra o uso do dia antes de começar;
   - intervalo mínimo entre pedidos ao mesmo modelo (-IntervaloMinSeg, 20 s);
   - limite por minuto: espera o que a API pede;
-  - cota do dia esgotada: passa para o próximo modelo, que tem cota própria. A ordem é o modelo do roteiro, os
-    modelos_reserva dele e depois a lista da skill (Get-ModelosTtsReserva, no GeminiAudio.psm1). Só para, dizendo
-    quando a cota volta, depois de todos recusarem. Os pedidos prontos ficam em cache.
+  - cota do dia esgotada: tenta o mesmo modelo na próxima chave do rodízio (GEMINI_API_KEY_2…, ver GeminiAudio.psm1),
+    para a voz não mudar no meio; só quando nenhuma chave tem mais cota dele passa para o próximo modelo, da primeira
+    chave (desde o kit 0.73.3; antes, esgotava os modelos de uma chave primeiro). A ordem dos modelos é o do roteiro,
+    os modelos_reserva dele e depois a lista da skill (Get-ModelosTtsReserva, no GeminiAudio.psm1). Só para, dizendo
+    quando a cota volta, depois de todos os pares de modelo e chave recusarem. Os pedidos prontos ficam em cache.
+  - antes do primeiro pedido, escolhe o primeiro modelo em que os pedidos que faltam cabem, somando as chaves.
   - o modelo recusou o pedido (HTTP 400 ou 404) ou falhou depois das novas tentativas (5xx), ou a resposta veio sem
-    áudio: passa para o próximo da mesma lista (Get-TipoFalhaVoz), desde o kit 0.55.1. Chave errada e o resto param.
+    áudio: passa para o próximo da mesma lista (Get-TipoFalhaVoz), desde o kit 0.55.1. Chave inválida ou bloqueada:
+    sai do rodízio, e a próxima chave assume com o mesmo modelo. O resto para.
 
   Cache em <Saida>\grupos: refazer só pede o grupo cujo texto, voz ou estilo mudou.
   A chave vem de GEMINI_API_KEY e não é gravada. O texto vai para o Google: sem nome nem valores de cliente.
@@ -88,34 +92,43 @@ $plano = for ($g = 0; $g -lt $grupos.Count; $g++) {
 }
 
 Write-Host ("Roteiro: {0} slides em {1} pedido(s) de até {2} caracteres; {3} já em cache. Modelos: {4}." -f $segs.Count, $plano.Count, $MaxCaracteres, @($plano | Where-Object EmCache).Count, ($modelos -join ' > '))
-$uso = @(Get-UsoDoDia)
-if ($uso.Count) { Write-Host "Uso do dia da cota ($(Get-DiaDaCota), meia-noite do Pacífico):"; $uso | ForEach-Object { Write-Host ("  {0}: {1} pedidos ({2} aceitos, {3} recusados){4}" -f $_.Modelo, $_.Pedidos, $_.Aceitos, $_.Recusados, $(if ($_.TetoDiarioVisto) { "; teto diário visto: $($_.TetoDiarioVisto)" } else { '' })) } }
+$saldo = @(Get-SaldoDoDia $modelos)   # um par de modelo e chave por linha, na ordem dos modelos e, em cada um, das chaves
+Write-Host "Cota do dia por chave ($(Get-DiaDaCota), até a meia-noite do Pacífico):"
+foreach ($nomeModelo in $modelos) {
+    $porChave = @($saldo | Where-Object { $_.Modelo -eq $nomeModelo })
+    $sobram = @($porChave | Where-Object { $null -ne $_.Sobram } | ForEach-Object { $_.Sobram })
+    Write-Host ("  {0}: {1}{2}" -f $nomeModelo, (($porChave | ForEach-Object { "$($_.Chave) $($_.Aceitos)/$(if ($null -ne $_.Teto) { $_.Teto } else { '?' })$(if ($_.Sobram -eq 0) { ' (acabou)' })" }) -join ' · '), $(if ($sobram.Count) { "; sobram $(($sobram | Measure-Object -Sum).Sum) pedidos" }))
+}
 foreach ($p in $plano) { Write-Host ("  {0}: slides {1} ({2} caracteres){3}" -f $p.Nome, (($p.Slides | ForEach-Object slide) -join ', '), $p.Texto.Length, $(if ($p.EmCache) { ' - em cache' } else { '' })) }
 if ($Planejar) { return }
 
 # ---------------------------------------------------------------- pedidos
-# Se o registro já mostra que a cota do dia de um modelo não cabe nos pedidos que faltam, começa no próximo,
-# para o áudio sair com um modelo só. O registro só conhece os pedidos feitos por estes scripts.
-$iModelo = 0
+# A fila dos pares de modelo e chave, na ordem de tentar: um modelo em todas as chaves antes do modelo seguinte, para o
+# áudio sair com um modelo só. Na frente, os modelos em que os pedidos que faltam cabem, somando as chaves. O par que o
+# registro dá como esgotado vai para o fim, e não sai: o registro só conhece os pedidos feitos por estes scripts, e a
+# recusa por cota não gasta pedido.
+$fila = @()
+$houveCota = $false   # algum par recusou por cota: aí vale tentar nas outras chaves até o modelo que falhou por outro motivo
+$falharam = @()       # modelos que falharam por outro motivo que não a cota
 $pendentes = @($plano | Where-Object { -not $_.EmCache }).Count
 if ($pendentes -gt 0 -and -not $SoMontar) {
-    for ($i = 0; $i -lt $modelos.Count; $i++) {
-        $u = $uso | Where-Object Modelo -eq $modelos[$i] | Select-Object -First 1
-        $teto = if ($u) { $u.TetoDiarioVisto } else { $null }
-        $recusouHoje = $u -and ($u.Recusados -gt 0) -and $teto
-        if ($teto -and ($recusouHoje -or ($u.Aceitos + $pendentes -gt $teto))) {
-            Write-Host ("  {0}: a cota do dia (teto {1}) não cabe nos {2} pedido(s) que faltam; usando o próximo da lista." -f $modelos[$i], $teto, $pendentes)
-            continue
-        }
-        $iModelo = $i; break
+    $null = Get-ChaveGemini   # sem chave nenhuma, para aqui
+    $cabem = @($modelos | Where-Object {
+            $sobras = @($saldo | Where-Object Modelo -eq $_ | ForEach-Object { $_.Sobram })
+            $null -in $sobras -or ($sobras | Measure-Object -Sum).Sum -ge $pendentes })
+    foreach ($m in $modelos) {
+        if (-not $cabem.Count -or $m -eq $cabem[0]) { break }
+        Write-Host ("  {0}: a cota do dia, somadas as chaves, não chega para os {1} pedido(s) que faltam; usando o próximo da lista." -f $m, $pendentes)
     }
+    $fila = @($saldo | Sort-Object -Stable { if ($_.Sobram -eq 0) { 2 } elseif ($_.Modelo -notin $cabem) { 1 } else { 0 } })
 }
 foreach ($p in $plano) {
     if ($p.EmCache) { continue }
     if ($SoMontar) { throw "Falta o grupo $($p.Nome) para montar sem a API." }
     while ($true) {
-        $mod = $modelos[$iModelo]
-        Write-Host ("[{0}] slides {1}: pedindo o áudio ao {2}" -f $p.Nome, (($p.Slides | ForEach-Object slide) -join ', '), $mod)
+        $par = $fila[0]; $mod = $par.Modelo
+        Use-ChaveGemini $par.Chave
+        Write-Host ("[{0}] slides {1}: pedindo o áudio ao {2} ({3})" -f $p.Nome, (($p.Slides | ForEach-Object slide) -join ', '), $mod, $par.Chave)
         # o estilo vai como anotação nos 3.8; os modelos mais antigos recusam a anotação e recebem o estilo no texto
         $conteudo = if (Test-EstiloPorAnotacao $mod) { @{ type = 'text'; text = $p.Texto; annotations = @(@{ type = 'speech_metadata'; style = $Estilo }) } }
                     else { @{ type = 'text'; text = "Read aloud. Style: $Estilo`n`n$($p.Texto)" } }
@@ -140,12 +153,27 @@ foreach ($p in $plano) {
             $tipoFalha = Get-TipoFalhaVoz $_.Exception
             if (-not $tipoFalha) { throw }
             Write-Host ("  {0}" -f $_.Exception.Message)
-            $iModelo++
-            if ($iModelo -ge $modelos.Count) {
-                if ($tipoFalha -eq 'cota') { throw ("Sem cota hoje em nenhum modelo da lista ({0}). Os grupos prontos ficaram em cache; rode de novo depois que a cota voltar ({1})." -f ($modelos -join ', '), $_.Exception.Volta) }
+            # Tira da fila o que não atende mais; o primeiro que sobrar é o próximo.
+            if ($tipoFalha -eq 'chave') { $fila = @($fila | Where-Object Chave -ne $par.Chave) }   # nenhum modelo resolve uma chave ruim
+            else { $fila = @($fila | Select-Object -Skip 1) }                                      # na cota, segue o mesmo modelo na próxima chave
+            if ($tipoFalha -eq 'cota') { $houveCota = $true }
+            if ($tipoFalha -eq 'modelo') {
+                # Outra chave não conserta o modelo: ele vai para o fim da fila, como último recurso.
+                $falharam += $mod
+                $fila = @($fila | Sort-Object -Stable { $_.Modelo -eq $mod })
+            }
+            if (-not $fila.Count -or (-not $houveCota -and $fila[0].Modelo -in $falharam)) {
+                $chaves = @(Get-ChavesGemini).Count
+                if ($tipoFalha -eq 'chave') { throw ("Nenhuma das $chaves chave(s) atendeu; a última, $($par.Chave), foi recusada pelo Google. Os grupos prontos ficaram em cache. {0}" -f $_.Exception.Message) }
+                if ($tipoFalha -eq 'cota') { throw ("Sem cota hoje em nenhum modelo da lista ({0}){1}. Os grupos prontos ficaram em cache; rode de novo depois que a cota voltar ({2})." -f ($modelos -join ', '), $(if ($chaves -gt 1) { ", em nenhuma das $chaves chaves" }), $_.Exception.Volta) }
                 throw ("Nenhum modelo da lista ({0}) atendeu o pedido do grupo {1}. Os grupos prontos ficaram em cache. Último erro: {2}" -f ($modelos -join ', '), $p.Nome, $_.Exception.Message)
             }
-            Write-Host ("  Passando para o modelo reserva {0}{1}." -f $modelos[$iModelo], $(if ($tipoFalha -eq 'cota') { ', com cota própria' } else { ': o anterior falhou num erro que não é de cota' }))
+            $motivo = switch ($tipoFalha) {
+                'chave' { "O Google recusou a chave $($par.Chave) (inválida, vencida ou bloqueada: troque-a)" }
+                'cota' { "Sem cota do $mod na chave $($par.Chave)" }
+                'modelo' { "O $mod falhou num erro que não é de cota" }
+            }
+            Write-Host ("  {0}; {1}, na chave {2}." -f $motivo, $(if ($fila[0].Modelo -eq $mod) { 'segue o mesmo modelo' } else { "passando para o modelo reserva $($fila[0].Modelo)" }), $fila[0].Chave)
         }
     }
 }

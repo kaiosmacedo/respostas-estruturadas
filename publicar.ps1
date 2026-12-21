@@ -2,6 +2,7 @@
 # Quem conduz (Claude ou Codex) escreve o roteiro, roda isto em segundo plano e le so o resultado.
 # Nivel "padrao" (o de sempre) ou "alto" ("nivel": "alto" no roteiro): no alto, a nota ganha ficha, tempos do audio,
 # fala curta, expansoes e "Se perguntarem" por slide.
+# Nivel "resposta" (a resposta falada): so a voz, ate 250 palavras, sem tela - sem capa, sem bloco visual e sem foco.
 # Foco no video: marcadores {alvo} dentro de "texto" ({numeros}, {tabela.2}, {direita.cartoes.1}, {titulo}, {tudo}) dizem
 # o que a fala trata dali em diante. Saem da fala antes do audio e viram "focos" (alvo + posicao no texto) no roteiro usado.
 # Apresentacao pronta (-Apresentacao <pdf>): a fala vai por cima das paginas de um PDF que ja existe, uma pagina por
@@ -56,12 +57,15 @@ try {
     $segs = @($rot.segmentos)
     # estudo: o visual do alto, um modulo de ate 6 min de uma trilha, e a nota de estudar (glossario, Teste-se, revisao)
     $estudo = $rot.nivel -eq 'estudo'
+    # resposta: a resposta falada, so a voz. Sem tela: sem capa, sem bloco visual e sem marcador de foco (14/12/2026)
+    $resposta = $rot.nivel -eq 'resposta'
     $alto = $rot.nivel -in 'alto', 'estudo'
     $erros = @()
     # ---- saidas: gerar so o que quem recebe usa (pedido de 10/12/2026: o video e, as vezes, o PDF para apresentar;
     # a nota e o audio ficavam sem uso). Nao use $saidas como variavel: no PowerShell seria o mesmo que o parametro.
     $validas = 'video', 'pdf', 'audio', 'nota'
-    $pedidas = if ($Saidas) { @($Saidas) } elseif ($rot.saidas) { @($rot.saidas) } elseif ($SemAudio) { @('pdf', 'nota') } else { $validas }
+    # no modo resposta a saida e so o audio: nao ha slide para virar PDF, video ou nota
+    $pedidas = if ($Saidas) { @($Saidas) } elseif ($rot.saidas) { @($rot.saidas) } elseif ($SemAudio) { @('pdf', 'nota') } elseif ($resposta) { @('audio') } else { $validas }
     $quer = @($pedidas | ForEach-Object { ([string]$_) -split '[,;\s]+' } | Where-Object { $_ } | ForEach-Object { $_.ToLowerInvariant() -replace '^v.deo$', 'video' -replace '^.udio$', 'audio' } | Select-Object -Unique)
     $fora = @($quer | Where-Object { $_ -notin $validas })
     if ($fora) { $erros += "saidas: $($fora -join ', ') nao existe. As saidas sao video, pdf, audio e nota" }
@@ -71,7 +75,9 @@ try {
     if (-not $rot.titulo) { $erros += 'falta "titulo"' }
     elseif ($rot.titulo.IndexOfAny([IO.Path]::GetInvalidFileNameChars()) -ge 0) { $erros += '"titulo" vira nome de arquivo: tire os caracteres \ / : * ? " < > |' }
     if ($segs.Count -eq 0) { $erros += 'falta "segmentos"' }
-    if ($rot.nivel -and $rot.nivel -notin 'padrao', 'alto', 'estudo') { $erros += '"nivel" e "padrao", "alto" ou "estudo"' }
+    if ($rot.nivel -and $rot.nivel -notin 'padrao', 'alto', 'estudo', 'resposta') { $erros += '"nivel" e "padrao", "alto", "estudo" ou "resposta"' }
+    if ($resposta -and @($quer | Where-Object { $_ -ne 'audio' })) { $erros += 'no nivel resposta a unica saida e o audio (a resposta falada nao tem tela): tire ' + (@($quer | Where-Object { $_ -ne 'audio' }) -join ', ') }
+    if ($resposta -and $Apresentacao) { $erros += 'o nivel resposta nao narra apresentacao pronta: use o nivel padrao' }
     if ($estudo -and -not @($rot.glossario).Where({ $_ }).Count) { $erros += 'no nivel estudo, "glossario" traz os nomes do modulo ([{"termo": ..., "definicao": ...}]): quem estuda le os nomes antes do video' }
     if ($estudo -and $rot.trilha -and $rot.titulo -and -not ([string]$rot.titulo).StartsWith([string]$rot.trilha)) { $erros += 'no nivel estudo, o "titulo" de cada modulo comeca pela "trilha" (assim os modulos ficam juntos na conversa e no cofre)' }
     if ($estudo -and -not @($segs | ForEach-Object { @($_.perguntas) } | Where-Object { $_ }).Count) { $erros += 'no nivel estudo, ao menos um slide traz "perguntas" ([{"p": ..., "r": ...}]): elas viram o Teste-se da nota' }
@@ -99,15 +105,19 @@ try {
             if ($s.texto -match '[{}]') { $erros += "slide ${n}: sobrou chave na fala. O marcador de foco e {alvo}, em minusculas: {numeros}, {tabela.2}, {direita.cartoes.1}" }
             # a capa nao tem o que destacar: fala longa nela e video parado (visto em 04/12/2026: 28 s na capa)
             $palavras = @($s.texto -split '\s+' | Where-Object { $_ }).Count
-            if ($s.capa -and $palavras -gt 30) { $erros += "slide ${n}: a fala da capa tem $palavras palavras e o maximo e 30 (uns 10 s). Leve o resto para o slide seguinte, com focos" }
+            if ($s.capa -and $palavras -gt 30 -and -not $resposta) { $erros += "slide ${n}: a fala da capa tem $palavras palavras e o maximo e 30 (uns 10 s). Leve o resto para o slide seguinte, com focos" }
+            # sem tela, nao ha capa nem bloco para destacar: o teto de 30 palavras da capa nao faz sentido (14/12/2026)
+            if ($resposta -and $s.capa) { $erros += "trecho ${n}: no nivel resposta nao ha tela, entao nao ha capa. Tire `"capa`": a primeira frase ja abre a resposta" }
+            if ($resposta -and $s.focos) { $erros += "trecho ${n}: no nivel resposta nao ha bloco para destacar. Tire os marcadores {alvo} da fala" }
             $total += $palavras
         }
     }
     # video curto: quem recebe nao assiste apresentacao longa (pedido de 04/12/2026; o alto de 8 min foi demais)
     # no estudo, 6 min por modulo: o engajamento cai depois disso (Guo, Kim e Rubin, 2014); assunto maior vira outro modulo
-    $teto = if ($estudo) { 1000 } elseif ($alto) { 900 } else { 380 }
-    $minutos = if ($estudo) { 6 } elseif ($alto) { 5 } else { 2 }
-    if ($total -gt $teto) { $erros += "a fala soma $total palavras e o teto do nivel e $teto (uns $minutos min). Corte slides ou leve o detalhe para a nota$(if ($estudo) { ', ou divida em mais um modulo' })" }
+    # resposta: a medida de 14/12/2026 (205 palavras em 1min11, uns 173 por minuto) com folga ate 1min30
+    $teto = if ($estudo) { 1000 } elseif ($alto) { 900 } elseif ($resposta) { 250 } else { 380 }
+    $minutos = if ($estudo) { 6 } elseif ($alto) { 5 } elseif ($resposta) { 1.5 } else { 2 }
+    if ($total -gt $teto) { $erros += "a fala soma $total palavras e o teto do nivel e $teto (uns $minutos min). $(if ($resposta) { 'A resposta falada responde a pergunta e para: o resto vira conversa ou outro checkpoint' } else { "Corte slides ou leve o detalhe para a nota$(if ($estudo) { ', ou divida em mais um modulo' })" })" }
     # apresentacao pronta: uma pagina por segmento, conferido antes do audio para nao gastar pedido de voz
     if ($Apresentacao) {
         if (-not (Test-Path -LiteralPath $Apresentacao -PathType Leaf)) { $erros += "a apresentacao $Apresentacao nao existe" }
@@ -300,7 +310,8 @@ try {
     }
     # o video toca no corpo da conversa (04/12/2026): o card do app so toca o que esta dentro da pasta da
     # conversa (mandado do cofre, vira so um card). Copia para <conversa>\.claude\video, fora do git, e da o caminho a mandar
-    if ($Conversa -and ($mp4 -or $pdf) -and $codigo -ne 3) {
+    # o M4A vai junto (14/12/2026): na resposta falada ele e a entrega, e ia a mao para a pasta da conversa
+    if ($Conversa -and ($mp4 -or $pdf -or $m4a) -and $codigo -ne 3) {
         $dv = Join-Path $Conversa '.claude\video'
         New-Item -ItemType Directory -Force -Path $dv | Out-Null
         Set-Content -LiteralPath (Join-Path $dv '.gitignore') -Value '*' -Encoding utf8
@@ -308,8 +319,8 @@ try {
         # numa trilha de estudo, os outros modulos ficam (o titulo de cada modulo comeca pela trilha), para tocar todos na conversa
         $trilha = if ($estudo -and $rot.trilha) { [string]$rot.trilha } else { '' }
         Get-ChildItem -LiteralPath $dv -File | Where-Object { $_.Name -ne '.gitignore' -and -not ($trilha -and $_.Name.StartsWith($trilha)) } | Remove-Item -Force
-        foreach ($a in @($mp4, $pdf) | Where-Object { $_ }) { Copy-Item -LiteralPath $a -Destination $dv -Force }
-        $linhas.Add("Para a conversa: $((@($mp4, $pdf) | Where-Object { $_ } | ForEach-Object { Join-Path $dv (Split-Path $_ -Leaf) }) -join ' | ')")
+        foreach ($a in @($mp4, $pdf, $m4a) | Where-Object { $_ }) { Copy-Item -LiteralPath $a -Destination $dv -Force }
+        $linhas.Add("Para a conversa: $((@($mp4, $pdf, $m4a) | Where-Object { $_ } | ForEach-Object { Join-Path $dv (Split-Path $_ -Leaf) }) -join ' | ')")
     }
     Fim $estado $codigo
 } catch {

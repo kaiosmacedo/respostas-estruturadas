@@ -30,19 +30,22 @@ Em qualquer conversa da aba **Code**, sem instalar de novo:
 - "Narra esta apresentação: `C:\...\deck.pdf`."
 - "Modo alto", quando vale ver melhor ou mostrar a alguém, com números e gráficos.
 - "Me ensina isso" ou "modo estudo", quando você quer aprender um assunto novo a fundo.
+- "Me responde por áudio", quando você quer ouvir a resposta de uma pergunta, sem slide nem vídeo.
 - "Me dá as decisões, uma por tela", quando o trabalho parou esperando você decidir.
 - Ou chame pelo nome: `/respostas-estruturadas`.
 
-| Nível | Quando | Vídeo |
+| Nível | Quando | O que sai |
 | --- | --- | --- |
-| Padrão | O dia a dia: fechar, decidir, revisar | Até 2 min |
-| Alto | Ver muito melhor e mostrar a quem decide: números, gráficos, comparação | Até 5 min |
-| Estudo | Aprender um assunto novo: uma trilha de 3 a 5 módulos, com os nomes antes do vídeo, um teste no fim e três datas de revisão | Até 6 min por módulo |
+| Padrão | O dia a dia: fechar, decidir, revisar | Vídeo de até 2 min |
+| Alto | Ver muito melhor e mostrar a quem decide: números, gráficos, comparação | Vídeo de até 5 min |
+| Estudo | Aprender um assunto novo: uma trilha de 3 a 5 módulos, com os nomes antes do vídeo, um teste no fim e três datas de revisão | Um vídeo de até 6 min por módulo |
+| Resposta falada | Ouvir a resposta de uma pergunta, em tom de conversa | Só o áudio, de até 1min30 |
 
 ## Bom saber
 
 - **A chave é sua e fica no seu computador**, na variável `GEMINI_API_KEY`. Nunca cole a chave no chat.
-- **A cota grátis** volta todo dia às 5h (horário de Brasília). Quando um modelo esgota, a skill passa sozinha para o próximo.
+- **A cota grátis** volta todo dia às 5h (horário de Brasília). Quando um modelo esgota, a skill passa sozinha para o próximo. Se você já tem mais de uma chave, ela tenta o mesmo modelo nas outras antes, para a voz não mudar no meio do vídeo.
+- **Se a voz pular a fala de um slide,** a skill percebe pela transcrição e refaz só aquele trecho, em vez de entregar o vídeo calado.
 - Só o texto da fala sai do computador, para o Google gerar a voz: o PDF, os slides e o vídeo são montados nele. Por isso, nada de nome de cliente, valores ou dado pessoal na fala; a tela mostra, a fala aponta.
 
 ## O que vem no pacote

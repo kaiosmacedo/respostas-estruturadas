@@ -70,7 +70,7 @@
         "titulo": "Pedidos de voz por dia, no plano grátis",
         "itens": [
           { "rotulo": "Cota do dia, 4 modelos", "valor": 40, "texto": "uns 40", "cor": "verde" },
-          { "rotulo": "Um vídeo alto", "valor": 6, "texto": "4 a 6", "cor": "laranja-claro" },
+          { "rotulo": "Um vídeo alto", "valor": 4, "texto": "2 a 4", "cor": "laranja-claro" },
           { "rotulo": "Um vídeo padrão", "valor": 2, "texto": "1 a 2", "cor": "laranja" }
         ]
       },
